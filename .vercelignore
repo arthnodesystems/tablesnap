@@ -1,0 +1,6 @@
+# Only the website is deployed. Keep source-only folders out of the build.
+extension/
+tests/
+docs/
+README.md
+*.zip
