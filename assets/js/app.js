@@ -12,7 +12,6 @@ import { parsePasted, sampleInvoices, sampleMerged, sampleList, samplePages } fr
 const FREE_ROW_LIMIT = 10;
 const DAILY_FREE_EXPORTS = 3;
 const PREVIEW_ROWS = 120;
-const LOCK_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 
 /* Paste the exact listing URL here once it's public, e.g.
  * https://chromewebstore.google.com/detail/tablesnap-pro/<extension-id> */
@@ -102,21 +101,26 @@ function exportsLeft() {
 
 function renderPlan(licState) {
   const left = exportsLeft();
+  $("planDot").classList.toggle("pro", state.pro);
   const label = $("planLabel");
   label.textContent = "";
-  label.classList.toggle("pro", state.pro);
-  if (state.pro) label.append(el("b", { text: licState && licState.pending ? "Pro (confirming)" : "Lifetime Pro" }));
-  else label.append(el("b", { text: "Free" }), ` · ${left}/${DAILY_FREE_EXPORTS} today`);
-  const act = $("stripActivate");
-  act.textContent = state.pro ? "Pro active" : "Activate Pro";
-  act.disabled = state.pro;
+  if (state.pro) {
+    label.append("This browser: ", el("strong", { class: "pro", text: licState && licState.pending ? "Lifetime Pro (confirming payment)" : "Lifetime Pro" }), " · unlimited rows, every format");
+    $("stripActivate").textContent = "Pro active ✓";
+    $("stripActivate").disabled = true;
+  } else {
+    label.append("This browser: ", el("strong", { class: "free", text: "Free plan" }), ` · 10 rows per export · ${left} of ${DAILY_FREE_EXPORTS} exports left today`);
+  }
+  $("deviceBadge").textContent = getDeviceId();
 
-  $("quota").classList.toggle("pro", state.pro);
+  const q = $("quota");
+  q.classList.toggle("pro", state.pro);
   $("quotaDots").classList.toggle("hidden", state.pro);
   Array.from($("quotaDots").children).forEach((d, i) => d.classList.toggle("used", i >= left));
-  $("quotaText").textContent = state.pro ? "Lifetime Pro · unlimited exports" : `${left} of ${DAILY_FREE_EXPORTS} free exports left today`;
-  $("xlsxTag").textContent = state.pro ? "" : "PRO";
-  $("jsonTag").textContent = state.pro ? "" : "PRO";
+  $("quotaText").textContent = state.pro ? "Pro · unlimited exports" : `${left} of ${DAILY_FREE_EXPORTS} free exports left today`;
+  $("appMode").textContent = state.pro ? "· lifetime pro" : "· free plan";
+  $("xlsxTag").textContent = state.pro ? "frozen header · filters" : "PRO";
+  $("jsonTag").textContent = state.pro ? "typed arrays" : "PRO";
 }
 
 async function refreshLicence() {
@@ -239,16 +243,15 @@ function render() {
   const capRows = !state.pro && !isList;
   for (let r = 0; r < limit; r++) {
     if (capRows && r === FREE_ROW_LIMIT) {
-      const td = el("td", { colspan: String(cleaned.headers.length + 1) });
-      td.innerHTML = LOCK_SVG;
-      td.append(`Rows ${FREE_ROW_LIMIT + 1}–${fmt(rows.length)} are included with Pro. Free exports contain the first ${FREE_ROW_LIMIT}.`);
-      tbody.append(el("tr", { class: "lock-div" }, td));
+      tbody.append(
+        el("tr", { class: "lock-div" }, el("td", { colspan: String(cleaned.headers.length + 1), text: `🔒 Rows ${FREE_ROW_LIMIT + 1}–${fmt(rows.length)} export with Pro. Free exports include the first ${FREE_ROW_LIMIT}.` }))
+      );
     }
     const tr = el("tr", { class: capRows && r >= FREE_ROW_LIMIT ? "locked" : "" }, el("td", { class: "rn", text: String(r + 1) }));
     cleaned.headers.forEach((_, c) => {
       const v = rows[r][c] || "";
       const numeric = cleanNumber(v) !== null;
-      const td = el("td", { class: (excluded.has(c) ? "excluded " : "") + (numeric ? "num" : "") });
+      const td = el("td", { class: (excluded.has(c) ? "excluded " : "") + (numeric ? "n" : "") });
       if (v.length > 30) td.title = v.slice(0, 300);
       if (isList && /^https?:\/\//.test(v)) td.append(el("a", { href: v, rel: "nofollow noopener", target: "_blank", text: v.replace(/^https?:\/\/(www\.)?/, "") }));
       else td.append(markText(v, terms));
@@ -262,7 +265,7 @@ function render() {
 
   // Smart List lock overlay
   $("listLock").classList.toggle("hidden", !(isList && !state.pro));
-  if (isList) $("listLockTitle").textContent = `${fmt(rows.length)} product cards found: ${cleaned.headers.join(", ")}`;
+  if (isList) $("listLockTitle").textContent = `${fmt(rows.length)} cards → ${cleaned.headers.join(", ")}`;
 
   // pagination append bar
   const bar = $("appendBar");
@@ -284,7 +287,7 @@ function render() {
   const st = $("statusLine");
   st.textContent = "";
   if (isList && !state.pro) st.append(el("span", { class: "warn", text: "Smart List preview. Exporting lists is a Pro feature." }));
-  else if (!state.pro && rows.length > FREE_ROW_LIMIT) st.append(el("span", { class: "warn", text: `Free export: first ${FREE_ROW_LIMIT} of ${fmt(rows.length)} rows.` }), " ", el("button", { class: "textlink", type: "button", text: "Export all rows with Pro", onclick: () => upsell("rows") }));
+  else if (!state.pro && rows.length > FREE_ROW_LIMIT) st.append(el("span", { class: "warn", text: `Free export: first ${FREE_ROW_LIMIT} of ${fmt(rows.length)} rows.` }), " ", el("button", { class: "linkish", type: "button", text: "Export all rows with Pro", onclick: () => upsell("rows") }));
   else if (rows.length) st.append(el("span", { class: "ok", text: `All ${fmt(rows.length)} rows ready to export.` }));
 }
 
@@ -302,13 +305,8 @@ function loadDataset(ds, sampleKey) {
   state.query = "";
   state.append = null;
   $("filterBox").value = "";
-  selectTab(sampleKey || "paste");
+  $$(".sample").forEach((b) => b.classList.toggle("on", b.dataset.sample === sampleKey));
   render();
-}
-
-function selectTab(key) {
-  $$("[data-sample]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sample === key)));
-  $("pastePanel").classList.toggle("hidden", key !== "paste");
 }
 
 const SAMPLES = { gst: sampleInvoices, merged: sampleMerged, list: sampleList, pages: samplePages };
@@ -431,7 +429,7 @@ async function onActivateSubmit(e) {
   if (res.ok) {
     await refreshLicence();
     setTimeout(closeModals, 900);
-    toast(res.message);
+    toast("🎉 " + res.message);
   }
 }
 
@@ -452,21 +450,7 @@ function showLegal(name) {
 /* wiring                                                              */
 /* ------------------------------------------------------------------ */
 function wire() {
-  const tabEls = $$("[data-sample]");
-  tabEls.forEach((b, i) => {
-    b.addEventListener("click", () => {
-      if (b.dataset.sample === "paste") {
-        selectTab("paste");
-        $("pasteBox").focus();
-      } else loadDataset(SAMPLES[b.dataset.sample](), b.dataset.sample);
-    });
-    b.addEventListener("keydown", (e) => {
-      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-      const n = tabEls[(i + (e.key === "ArrowRight" ? 1 : tabEls.length - 1)) % tabEls.length];
-      n.focus();
-      n.click();
-    });
-  });
+  $$("[data-sample]").forEach((b) => b.addEventListener("click", () => loadDataset(SAMPLES[b.dataset.sample](), b.dataset.sample)));
   $("parseBtn").addEventListener("click", () => {
     const raw = $("pasteBox").value;
     if (!raw.trim()) return toast("Paste a table, CSV or HTML first.", true);

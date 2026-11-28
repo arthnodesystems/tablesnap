@@ -191,8 +191,6 @@ async function download(p, sel) {
     check("append is Pro-locked", (await text(p, "#upKicker")) === "MULTI-PAGE APPEND");
     await closeModal(p);
 
-    await p.click('[data-sample="paste"]');
-    check("paste tab reveals the paste panel", await visible(p, "#pasteBox"));
     await p.fill("#pasteBox", "Name\tCity\tAmount\nAsha\tPune\t₹ 1,200\nRavi\tSurat\t₹ 900");
     await p.click("#parseBtn");
     check("pasted TSV parses", (await text(p, "#dsMeta")).startsWith("2 rows × 3 cols"));
@@ -213,12 +211,12 @@ async function download(p, sel) {
     const c = await ctx(browser);
     const p = await open(c, "/?razorpay_payment_id=pay_P9xK2m8L9q1W2z&razorpay_payment_link_status=paid");
     await p.waitForTimeout(300);
-    check("still Free plan", (await text(p, "#planLabel")).startsWith("Free"));
+    check("still Free plan", (await text(p, "#planLabel")).includes("Free plan"));
     check("no licence written", (await p.evaluate(() => localStorage.getItem("tablesnap_pro_license"))) === null);
     check("activation form opens, ID pre-filled", (await visible(p, "#activateModal")) && (await p.inputValue("#actId")) === "pay_P9xK2m8L9q1W2z");
     check("payment params stripped from URL", !p.url().includes("razorpay"), p.url());
     const p2 = await open(c, "/?pro_activated=1");
-    check("?pro_activated=1 does nothing", (await text(p2, "#planLabel")).startsWith("Free"));
+    check("?pro_activated=1 does nothing", (await text(p2, "#planLabel")).includes("Free plan"));
     await c.close();
   }
 
@@ -229,7 +227,7 @@ async function download(p, sel) {
     // forged licence
     await p.evaluate(() => localStorage.setItem("tablesnap_pro_license", JSON.stringify({ unlocked: true, email: "a@b.co", paymentId: "pay_P9xK2m8L9q1W2z", deviceId: "DEV-X", signature: "TSPRO-000000" })));
     await p.reload({ waitUntil: "networkidle" });
-    check("forged licence wiped, stays Free", (await p.evaluate(() => localStorage.getItem("tablesnap_pro_license"))) === null && (await text(p, "#planLabel")).startsWith("Free"));
+    check("forged licence wiped, stays Free", (await p.evaluate(() => localStorage.getItem("tablesnap_pro_license"))) === null && (await text(p, "#planLabel")).includes("Free plan"));
 
     // v1.3.0 customer licence (shape + signature written by the old site)
     await p.evaluate(() => {
@@ -293,7 +291,7 @@ async function download(p, sel) {
     const listCsv = fs.readFileSync(await download(p, '[data-export="csv"]'), "utf8");
     check("Smart List CSV has links", listCsv.includes("https://example.com/p/1001"));
     check("no JS errors", p.errors.length === 0, p.errors);
-    await p.screenshot({ path: path.join(OUT, "desktop-pro-playground.png"), clip: await p.locator("#playground").boundingBox() });
+    await p.screenshot({ path: path.join(OUT, "desktop-pro-playground.png"), clip: await p.locator("#app").boundingBox() });
     await c.close();
   }
 
