@@ -37,7 +37,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="/assets/css/site.css?v=2.0.0" />
   <link rel="modulepreload" href="/assets/js/app.js?v=2.0.0" />
 
@@ -130,199 +130,155 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <div class="glow glow-a" aria-hidden="true"></div>
-  <div class="glow glow-b" aria-hidden="true"></div>
-
-  <!-- plan status -->
-  <div class="strip" role="status" aria-live="polite">
-    <div class="wrap">
-      <div class="strip-plan">
-        <span id="planDot" class="dot" aria-hidden="true"></span>
-        <span id="planLabel">This browser: <strong class="free">Free plan</strong> · 10 rows per export · <span id="planLeft">3</span> of 3 exports left today</span>
-        <span id="deviceBadge" class="strip-dev"></span>
-      </div>
-      <button id="stripActivate" class="linkish" type="button" data-activate>Already paid? Activate Pro</button>
-    </div>
-  </div>
 
   <nav class="nav" aria-label="Primary">
     <div class="wrap">
-      <a class="brand" href="/" aria-label="TableSnap Pro home">
-        <img src="/assets/img/icon48.png" width="34" height="34" alt="" />
-        <span>TableSnap<b>Pro</b></span>
-      </a>
+      <a class="brand" href="/" aria-label="TableSnap Pro home"><img src="/assets/img/icon48.png" width="26" height="26" alt="" /><span>TableSnap<b>Pro</b></span></a>
       <div class="nav-links">
-        <a href="#playground">Try it free</a>
+        <a href="#converter">Converter</a>
         <a href="#features">Features</a>
         <a href="#pricing">Pricing</a>
         <a href="#faq">FAQ</a>
       </div>
-      <div class="nav-cta">
-        <a class="btn btn-primary btn-sm" data-store href="https://chromewebstore.google.com/search/TableSnap%20Pro" target="_blank" rel="noopener">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          <span>Add to Chrome<span class="long"> · free</span></span>
-        </a>
+      <div class="nav-right">
+        <span class="nav-plan" id="planLabel" aria-live="polite"><b>Free</b> · 3/3 today</span>
+        <button class="nav-act" id="stripActivate" type="button" data-activate>Activate Pro</button>
+        <a class="btn btn-primary btn-sm" data-store href="https://chromewebstore.google.com/search/TableSnap%20Pro" target="_blank" rel="noopener"><span>Add to Chrome<span class="long">, free</span></span></a>
       </div>
     </div>
   </nav>
 
   <main id="main">
-    <!-- ============ HERO ============ -->
     <header class="hero">
-      <div class="wrap hero-grid">
+      <div class="wrap">
         <div>
-          <span class="eyebrow"><span class="new">v2.0</span> Merged headers, .xlsx and multi-page export</span>
-          <h1>Any web table to a clean <span class="grad-text">Excel sheet</span> in one click.</h1>
-          <p class="lede">TableSnap Pro finds every table, data grid and product list on the page, highlights it, and exports it to <strong>real .xlsx, CSV, Google Sheets or JSON</strong>. Merged cells, ₹ amounts and GSTINs come out right. Nothing leaves your browser.</p>
+          <p class="hero-new"><b>v2.0</b><a href="#features">Merged headers, real .xlsx, multi-page export →</a></p>
+          <h1>Any web table to a clean Excel sheet, in one click.</h1>
+          <p class="lede">TableSnap Pro finds every table, data grid and product list on a page, outlines the one you pick, and exports it to .xlsx, CSV, Google Sheets or JSON. Merged cells, ₹ amounts and GSTINs come out exactly right, and nothing leaves your browser.</p>
           <div class="hero-ctas">
-            <a class="btn btn-primary btn-lg" data-store href="https://chromewebstore.google.com/search/TableSnap%20Pro" target="_blank" rel="noopener">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5h8.2M8.9 13.8 4.8 6.6M15 13.8l-4.1 7.1"/></svg>
-              Add to Chrome, it's free
-            </a>
-            <a class="btn btn-ghost btn-lg" href="#playground">Try the web converter</a>
+            <a class="btn btn-primary btn-lg" data-store href="https://chromewebstore.google.com/search/TableSnap%20Pro" target="_blank" rel="noopener">Add to Chrome, free</a>
+            <a class="btn btn-line btn-lg" href="#converter">Try it in the browser</a>
           </div>
-          <p class="hero-note">Free: 10 rows per export, 3 exports a day. Lifetime Pro: <span data-price></span> once, no subscription.</p>
-          <ul class="trust">
-            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></svg>100% on-device</li>
-            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>No sign-up</li>
-            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>3 permissions only</li>
-            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg>Made in India</li>
+          <ul class="hero-facts">
+            <li>Runs 100% on your device</li>
+            <li>No account</li>
+            <li>Pro is <span data-price></span>, paid once</li>
           </ul>
         </div>
 
-        <!-- product mock -->
-        <div class="mock" aria-hidden="true">
-          <div class="browser">
-            <div class="browser-bar"><i></i><i></i><i></i><span class="browser-url">reports.example.in/sales/quarterly</span><img class="browser-ext" src="/assets/img/icon48.png" width="22" height="22" alt="" /></div>
-            <div class="page">
-              <div class="page-h"></div>
-              <div class="page-p"></div>
-              <div class="page-p s"></div>
-              <div class="hl-wrap">
-                <span class="hl-label">TABLE · 48 ROWS × 6 COLS</span>
-                <table class="page-table">
+        <div class="shot" aria-hidden="true">
+          <div class="win">
+            <div class="win-bar"><span class="win-url">reports.example.in/sales/quarterly</span><img class="win-ext" src="/assets/img/icon48.png" width="20" height="20" alt="" /></div>
+            <div class="doc">
+              <p class="doc-h">Quarterly sales by region</p>
+              <p class="doc-p">FY 2026 · updated weekly</p>
+              <div class="doc-tbl">
+                <span class="doc-tag">TABLE · 48 × 6</span>
+                <table>
                   <thead>
                     <tr><th rowspan="2">Region</th><th rowspan="2">Manager</th><th colspan="2">Q1 2026</th><th colspan="2">Q2 2026</th></tr>
                     <tr><th>Units</th><th>Revenue</th><th>Units</th><th>Revenue</th></tr>
                   </thead>
                   <tbody>
-                    <tr><td>North</td><td>A. Mehta</td><td class="num">1,240</td><td class="num">₹18.6L</td><td class="num">1,410</td><td class="num">₹21.2L</td></tr>
-                    <tr><td>South</td><td>S. Iyer</td><td class="num">1,530</td><td class="num">₹23.0L</td><td class="num">1,605</td><td class="num">₹24.1L</td></tr>
-                    <tr><td>West</td><td>P. Shah</td><td class="num">2,110</td><td class="num">₹31.7L</td><td class="num">2,240</td><td class="num">₹33.6L</td></tr>
+                    <tr><td>North</td><td>A. Mehta</td><td class="n">1,240</td><td class="n">₹18.6L</td><td class="n">1,410</td><td class="n">₹21.2L</td></tr>
+                    <tr><td>South</td><td>S. Iyer</td><td class="n">1,530</td><td class="n">₹23.0L</td><td class="n">1,605</td><td class="n">₹24.1L</td></tr>
+                    <tr><td>West</td><td>P. Shah</td><td class="n">2,110</td><td class="n">₹31.7L</td><td class="n">2,240</td><td class="n">₹33.6L</td></tr>
                   </tbody>
                 </table>
               </div>
-              <div class="page-next"><span>‹ Prev</span><span class="on">1</span><span>2</span><span>3</span><span class="on">Next ›</span></div>
+              <div class="doc-pager"><span>‹</span><span class="cur">1</span><span>2</span><span>3</span><span>Next ›</span></div>
             </div>
           </div>
-          <div class="popup">
-            <div class="popup-top">
-              <span class="b"><img src="/assets/img/icon48.png" width="20" height="20" alt="" />TableSnap<em>Pro</em></span>
-              <span class="pill pill-pro">PRO · LIFETIME</span>
-            </div>
-            <ul class="ds">
-              <li class="on"><div><div class="t">Quarterly sales</div><div class="m">48 rows × 6 cols · Q1 › Units…</div></div><span class="k">TABLE</span></li>
-              <li><div><div class="t">Top products</div><div class="m">24 items · Title, Price, Rating</div></div><span class="k pro">LIST</span></li>
+          <div class="pop">
+            <div class="pop-top"><span class="b"><img src="/assets/img/icon48.png" width="18" height="18" alt="" />TableSnap Pro</span><span class="p">PRO</span></div>
+            <ul>
+              <li class="on"><div><div class="t">Quarterly sales by region</div><div class="m">48 rows · Q1 2026 › Units …</div></div><span class="k">table</span></li>
+              <li><div><div class="t">Top products</div><div class="m">24 items · Title, Price, Rating</div></div><span class="k">list</span></li>
             </ul>
-            <div class="popup-ex"><span class="p">Excel .xlsx</span><span>CSV</span><span>Copy</span></div>
+            <div class="pop-ex"><span class="pri">Excel .xlsx</span><span>CSV</span><span>Copy</span></div>
           </div>
         </div>
       </div>
     </header>
 
-    <section class="works" aria-label="Works on">
+    <div class="works">
       <div class="wrap">
-        <p>Works on any page with a table or list</p>
-        <ul class="chips">
-          <li>GST &amp; tax portals</li><li>NSE / BSE data</li><li>Wikipedia</li><li>Amazon &amp; Flipkart seller dashboards</li><li>Google Finance</li><li>Bank statements</li><li>CRM &amp; admin panels</li><li>Product &amp; directory listings</li>
-        </ul>
+        <span class="label">Works on</span>
+        <span>GST &amp; tax portals</span><span>NSE / BSE</span><span>Wikipedia</span><span>Seller dashboards</span><span>Bank statements</span><span>CRMs &amp; admin panels</span><span>Product listings</span>
       </div>
-    </section>
+    </div>
 
-    <!-- ============ PLAYGROUND ============ -->
-    <section id="playground" class="sec">
+    <!-- ============ CONVERTER ============ -->
+    <section id="converter" class="sec">
       <div class="wrap">
         <div class="sec-head">
-          <span class="kicker">Live web converter</span>
-          <h2>Try it right here. No install.</h2>
-          <p>Paste a copied table, HTML or CSV, or load a sample. Filter rows, drop columns, clean the data, and export. Exactly how the extension behaves, including the free-plan limits.</p>
+          <span class="label">01 / Converter</span>
+          <div>
+            <h2>Try it on real data, right here.</h2>
+            <p>Pick a sample or paste your own table. Filter, drop columns, clean, export. It behaves exactly like the extension, free-plan limits included.</p>
+          </div>
         </div>
 
-        <div class="app" id="app">
-          <div class="app-bar">
-            <div class="l"><b>tablesnap://converter</b><span id="appMode">· free plan</span></div>
-            <div class="quota" id="quota" aria-live="polite">
-              <span class="q-dots" id="quotaDots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span id="quotaText">3 of 3 free exports left today</span>
+        <div class="tool" id="playground">
+          <div class="tool-bar">
+            <div class="seg" role="tablist" aria-label="Data source">
+              <button type="button" role="tab" data-sample="gst" aria-selected="true">GST invoices</button>
+              <button type="button" role="tab" data-sample="merged" aria-selected="false">Merged headers</button>
+              <button type="button" role="tab" data-sample="list" aria-selected="false">Product cards<span class="pro-mark">PRO</span></button>
+              <button type="button" role="tab" data-sample="pages" aria-selected="false">3-page directory</button>
+              <button type="button" role="tab" data-sample="paste" aria-selected="false">Paste your own</button>
+            </div>
+            <label class="find">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input id="filterBox" type="search" placeholder="Filter rows" aria-label="Filter rows" autocomplete="off" />
+            </label>
+          </div>
+
+          <div class="paste hidden" id="pastePanel">
+            <label class="label" for="pasteBox" style="display:block;margin-bottom:8px">Paste copied cells, CSV, TSV, pipes, or HTML with a &lt;table&gt; or repeating cards</label>
+            <textarea id="pasteBox" spellcheck="false" placeholder="Invoice #	Vendor	Amount&#10;INV-001	Kalyan Freight	₹ 19,800"></textarea>
+            <div class="paste-row"><button id="parseBtn" class="btn btn-primary btn-sm" type="button">Convert</button><button id="clearBtn" class="textlink" type="button">Clear</button><span class="small">Parsed in your browser. Nothing is uploaded.</span></div>
+          </div>
+
+          <div class="tool-meta">
+            <div>
+              <div class="ds-title" id="dsTitle">GST invoices</div>
+              <div class="ds-meta" id="dsMeta"></div>
+            </div>
+            <div class="opts" role="group" aria-label="Auto-clean">
+              <label class="opt"><input type="checkbox" id="optTrim" checked />Trim spaces</label>
+              <label class="opt"><input type="checkbox" id="optEmpty" checked />Drop empty rows</label>
+              <label class="opt"><input type="checkbox" id="optDedupe" data-pro />Remove duplicates<span class="pro-mark">PRO</span></label>
+              <label class="opt"><input type="checkbox" id="optNumbers" data-pro />₹1,23,456 → 123456<span class="pro-mark">PRO</span></label>
             </div>
           </div>
-          <div class="app-body">
-            <aside class="app-side">
-              <div>
-                <span class="lbl">1 · Pick a sample</span>
-                <div class="samples" role="group" aria-label="Sample datasets">
-                  <button class="sample on" type="button" data-sample="gst"><span><span class="t">GST invoices</span><span class="m">62 rows · ₹ amounts · GSTINs</span></span><span class="k">TABLE</span></button>
-                  <button class="sample" type="button" data-sample="merged"><span><span class="t">Merged-header report</span><span class="m">colspan + rowspan</span></span><span class="k">TABLE</span></button>
-                  <button class="sample" type="button" data-sample="list"><span><span class="t">Product cards</span><span class="m">price · rating · link</span></span><span class="k pro">SMART LIST</span></button>
-                  <button class="sample" type="button" data-sample="pages"><span><span class="t">Paginated directory</span><span class="m">3 pages · Next ▸ append</span></span><span class="k">TABLE</span></button>
-                </div>
-              </div>
-              <div>
-                <label class="lbl" for="pasteBox">2 · Or paste your own</label>
-                <textarea id="pasteBox" rows="4" spellcheck="false" placeholder="Paste a copied web table, HTML <table> or product-card markup, CSV, TSV or | pipes |"></textarea>
-                <div class="row" style="margin-top:8px">
-                  <button id="parseBtn" class="btn btn-ghost btn-sm" type="button">Convert pasted data</button>
-                  <button id="clearBtn" class="linkish" type="button" style="font-size:13px">Clear</button>
-                </div>
-              </div>
-              <div>
-                <span class="lbl">3 · Auto-clean</span>
-                <div class="toggles">
-                  <label class="tg"><span class="tg-l">Trim whitespace</span><span class="switch"><input type="checkbox" id="optTrim" checked /><span></span></span></label>
-                  <label class="tg"><span class="tg-l">Drop empty rows</span><span class="switch"><input type="checkbox" id="optEmpty" checked /><span></span></span></label>
-                  <label class="tg"><span class="tg-l">Remove duplicates <span class="tag-pro">PRO</span></span><span class="switch"><input type="checkbox" id="optDedupe" data-pro /><span></span></span></label>
-                  <label class="tg"><span class="tg-l">₹1,23,456 → 123456 <span class="tag-pro">PRO</span></span><span class="switch"><input type="checkbox" id="optNumbers" data-pro /><span></span></span></label>
-                </div>
-              </div>
-            </aside>
+          <div class="cols" role="group" aria-label="Columns to export"><span class="label">Columns</span><span id="colChips" style="display:contents"></span></div>
+          <div id="appendBar" class="append-bar hidden">
+            <span id="appendText"></span>
+            <span style="display:flex;gap:12px;align-items:center"><button id="appendReset" class="textlink hidden" type="button">Reset</button><button id="appendBtn" class="btn btn-line btn-sm" type="button">Append page 2 ▸ <span class="pro-mark">PRO</span></button></span>
+          </div>
 
-            <div class="app-main">
-              <div class="ds-head">
-                <div>
-                  <div class="ds-title" id="dsTitle">GST invoices</div>
-                  <div class="ds-meta" id="dsMeta"></div>
-                </div>
-                <div class="search">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-                  <input id="filterBox" type="search" placeholder="Filter rows… e.g. Pune Active" aria-label="Filter rows" autocomplete="off" />
-                </div>
+          <div class="grid-wrap" id="gridWrap" tabindex="0" aria-label="Preview">
+            <table class="grid" id="grid"></table>
+            <div id="listLock" class="list-lock hidden">
+              <div class="list-lock-card">
+                <h4 id="listLockTitle">12 product cards found</h4>
+                <p>Previewing Smart Lists is free. Exporting product cards, directories and portal lists is part of Lifetime Pro.</p>
+                <button class="btn btn-primary btn-sm" type="button" data-upsell="list">Unlock Smart Lists</button>
               </div>
-              <div>
-                <div class="cols" id="colChips" role="group" aria-label="Columns to export"></div>
-                <div class="hint" style="margin-top:6px">Click a column to drop it from the export.</div>
-              </div>
-              <div id="appendBar" class="append-bar hidden">
-                <span id="appendText"></span>
-                <span class="row"><button id="appendBtn" class="btn btn-primary btn-sm" type="button">Append page 2 ▸ <span class="tag-pro" style="background:#04120f;color:#5eead4">PRO</span></button><button id="appendReset" class="linkish hidden" type="button" style="font-size:13px">Reset</button></span>
-              </div>
-              <div class="grid-wrap" id="gridWrap">
-                <table class="grid" id="grid"></table>
-                <div id="listLock" class="list-lock hidden">
-                  <div class="list-lock-card">
-                    <span class="pill pill-teal">Smart List detected</span>
-                    <h4 id="listLockTitle">12 product cards → Title, Price, Rating, Link</h4>
-                    <p>Free users can preview Smart Lists. Exporting product cards, directories and portal lists is part of Lifetime Pro.</p>
-                    <button class="btn btn-primary btn-sm" type="button" data-upsell="list">Unlock Smart Lists</button>
-                  </div>
-                </div>
-              </div>
-              <div class="status-line" id="statusLine"></div>
-              <div class="export" role="group" aria-label="Export">
-                <button class="ex-btn primary" type="button" data-export="xlsx">Excel .xlsx<small id="xlsxTag">PRO</small></button>
-                <button class="ex-btn" type="button" data-export="csv">CSV<small>UTF-8 · Excel-safe</small></button>
-                <button class="ex-btn" type="button" data-export="tsv">Copy<small>for Sheets / Excel</small></button>
-                <button class="ex-btn" type="button" data-export="json">JSON<small id="jsonTag">PRO</small></button>
-              </div>
+            </div>
+          </div>
+
+          <div class="tool-foot">
+            <div class="status">
+              <div id="statusLine"></div>
+              <div class="quota" id="quota" aria-live="polite"><span class="q-dots" id="quotaDots" aria-hidden="true"><i></i><i></i><i></i></span><span id="quotaText">3 of 3 free exports left today</span></div>
+            </div>
+            <div class="exports" role="group" aria-label="Export">
+              <button class="ex pri" type="button" data-export="xlsx">Excel .xlsx <small id="xlsxTag">PRO</small></button>
+              <button class="ex" type="button" data-export="csv">CSV</button>
+              <button class="ex" type="button" data-export="tsv">Copy for Sheets</button>
+              <button class="ex" type="button" data-export="json">JSON <small id="jsonTag">PRO</small></button>
             </div>
           </div>
         </div>
@@ -333,92 +289,78 @@
     <section id="features" class="sec">
       <div class="wrap">
         <div class="sec-head">
-          <span class="kicker">What's new in 2.0</span>
-          <h2>Built for the tables copy-paste breaks</h2>
-          <p>Six things TableSnap Pro does that a plain copy, a basic scraper or Excel's "From Web" can't.</p>
+          <span class="label">02 / Features</span>
+          <div>
+            <h2>Built for the tables copy and paste gets wrong.</h2>
+            <p>What's new in 2.0, and what a plain copy, a generic scraper or Excel's "From Web" can't do.</p>
+          </div>
         </div>
-        <div class="feat-grid">
-          <article class="feat">
-            <div class="feat-vis" aria-hidden="true">
-              <table class="fv-merge"><tr><th rowspan="2">Region</th><th colspan="2">Q1</th></tr><tr><th>Units</th><th>₹</th></tr><tr><td>North</td><td>1,240</td><td>18.6L</td></tr></table>
-            </div>
-            <h3>Merged headers, flattened right</h3>
-            <p>colspan and rowspan are expanded into a clean grid, and two-level headers become <code>Q1 › Units</code>. No shifted columns.</p>
+        <div class="specs">
+          <article class="spec">
+            <span class="label">Merged cells</span>
+            <div><h3>Merged headers, flattened correctly</h3><p>colspan and rowspan are expanded into a clean grid. Two-level headers become a single row like <code>Q1 › Units</code>, so nothing shifts a column.</p></div>
+            <div class="spec-vis" aria-hidden="true"><div class="v-row"><table class="v-merge"><tr><th rowspan="2">Region</th><th colspan="2">Q1</th></tr><tr><th>Units</th><th>₹</th></tr></table><span style="color:var(--faint)">→</span><div class="v-flat"><span>Region</span><span>Q1 › Units</span><span>Q1 › ₹</span></div></div></div>
           </article>
-          <article class="feat">
-            <div class="feat-vis" aria-hidden="true">
-              <div class="fv-cards">
-                <div class="fv-card"><div class="img"></div><div class="tt"></div><div class="pr">₹7,999</div><div class="st">★★★★½</div></div>
-                <div class="fv-card"><div class="img"></div><div class="tt"></div><div class="pr">₹4,299</div><div class="st">★★★★</div></div>
-                <div class="fv-card"><div class="img"></div><div class="tt"></div><div class="pr">₹2,149</div><div class="st">★★★★</div></div>
-              </div>
-            </div>
-            <h3>Smart Lists <span class="tag-pro">PRO</span></h3>
-            <p>Product cards, directories and search results that aren't tables become rows with <strong>Title, Price, Rating and Link</strong> columns.</p>
+          <article class="spec">
+            <span class="label">Smart Lists <span class="pro-mark">PRO</span></span>
+            <div><h3>Product cards become rows</h3><p>Listings, directories and search results that aren't tables are exported with <strong>Title, Price, Rating and Link</strong> columns.</p></div>
+            <div class="spec-vis" aria-hidden="true"><div class="v-cards"><div class="v-card"><i></i><b>₹7,999</b><span>4.5 / 5</span></div><div class="v-card"><i></i><b>₹4,299</b><span>4.3 / 5</span></div><div class="v-card"><i></i><b>₹2,149</b><span>4.1 / 5</span></div></div></div>
           </article>
-          <article class="feat">
-            <div class="feat-vis" aria-hidden="true">
-              <div class="fv-hl"><span class="tg">TABLE 2 · 120 ROWS</span><div class="bars"><i></i><i></i><i></i><i></i><i></i></div><svg class="cursor" width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M5 3l14 8-6 1.5L10 19z"/></svg></div>
-            </div>
-            <h3>On-page highlighter</h3>
-            <p>Hover a dataset in the popup and the exact table lights up on the page and scrolls into view. Pages with 12 tables stop being guesswork.</p>
+          <article class="spec">
+            <span class="label">Highlighter</span>
+            <div><h3>See exactly which table you're exporting</h3><p>Hover a dataset in the popup and that table is outlined on the page and scrolled into view. A page with twelve tables stops being guesswork.</p></div>
+            <div class="spec-vis" aria-hidden="true"><div class="v-hl"><span class="tg">TABLE 2 · 120 × 5</span><div class="box"><i></i><i></i><i></i><i></i></div></div></div>
           </article>
-          <article class="feat">
-            <div class="feat-vis" aria-hidden="true">
-              <div class="fv-xlsx"><div class="file">XLSX</div><ul><li>Frozen header</li><li>Filters on</li><li>Numbers stay numbers</li><li>GSTINs stay text</li></ul></div>
-            </div>
-            <h3>Real Excel .xlsx <span class="tag-pro">PRO</span></h3>
-            <p>A native workbook, not a renamed CSV. Long IDs never turn into <code>1.23E+15</code> and ₹, € and £ stay readable.</p>
+          <article class="spec">
+            <span class="label">Excel <span class="pro-mark">PRO</span></span>
+            <div><h3>Real .xlsx, not a renamed CSV</h3><p>A native workbook with a frozen header and filters. Amounts stay numbers you can sum, and long IDs never turn into <code>1.23E+15</code>.</p></div>
+            <div class="spec-vis" aria-hidden="true"><div class="v-xlsx"><span class="h">GSTIN</span><span class="h">Vendor</span><span class="h">Amount</span><span>27AABCD1037A1Z1</span><span>Kalyan</span><span class="r">19919</span><span>27AABCE1074A1Z2</span><span>Sharma</span><span class="r">27838</span></div></div>
           </article>
-          <article class="feat">
-            <div class="feat-vis" aria-hidden="true">
-              <div class="fv-pages"><span class="on">P1</span><span class="arr">+</span><span class="on">P2</span><span class="arr">+</span><span class="on">P3</span><span class="arr">=</span><span class="eq">1 file</span></div>
-            </div>
-            <h3>Next ▸ pagination append <span class="tag-pro">PRO</span></h3>
-            <p>Add page 1 and press Next. TableSnap clicks the site's Next button, waits for fresh rows and stitches every page into one export, de-duplicated.</p>
+          <article class="spec">
+            <span class="label">Pagination <span class="pro-mark">PRO</span></span>
+            <div><h3>Next ▸ append, every page in one file</h3><p>Add page 1 and press Next. TableSnap clicks the site's own Next button, waits for the new rows and stitches every page into one export, without duplicates.</p></div>
+            <div class="spec-vis" aria-hidden="true"><div class="v-pages"><span>p1</span>+<span>p2</span>+<span>p3</span>→<span class="out">1 file · 36 rows</span></div></div>
           </article>
-          <article class="feat">
-            <div class="feat-vis" aria-hidden="true">
-              <div class="fv-clean"><div><s>"  Kalyan Freight  "</s>→<b>Kalyan Freight</b></div><div><s>₹ 1,23,456.00</s>→<b>123456.00</b></div><div><s>(1,200)</s>→<b>-1200</b></div></div>
-            </div>
-            <h3>Filter, drop columns, auto-clean</h3>
-            <p>Search rows, untick the columns you don't need, trim spaces, drop blanks, and (with Pro) remove duplicates and turn currency into real numbers.</p>
+          <article class="spec">
+            <span class="label">Auto-clean</span>
+            <div><h3>Filter, drop columns, clean</h3><p>Search rows, drop the columns you don't need, trim spaces and blank rows. With Pro, remove duplicates and turn currency text into real numbers.</p></div>
+            <div class="spec-vis" aria-hidden="true"><div class="v-clean"><s>"  Kalyan  "</s><i>→</i><span>Kalyan</span><s>₹ 1,23,456.00</s><i>→</i><span>123456.00</span><s>(1,200)</s><i>→</i><span>-1200</span></div></div>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- ============ HOW IT WORKS ============ -->
+    <!-- ============ HOW ============ -->
     <section id="how" class="sec">
       <div class="wrap">
         <div class="sec-head">
-          <span class="kicker">How it works</span>
-          <h2>Three clicks from web page to spreadsheet</h2>
+          <span class="label">03 / How it works</span>
+          <div><h2>From web page to spreadsheet in three clicks.</h2></div>
         </div>
         <ol class="steps">
-          <li><h3>Add the free extension</h3><p>Install TableSnap Pro from the Chrome Web Store and pin it. It works in Chrome, Edge and Brave. No account needed.</p></li>
-          <li><h3>Click the icon on any page</h3><p>Every table, grid and repeating list is listed with its size. Hover to highlight it, filter it, drop columns, and preview the result.</p></li>
-          <li><h3>Export, or go Pro once</h3><p>Download CSV or copy to Sheets for free. Pay once for every row, .xlsx, JSON, Smart Lists and multi-page append, on the site and the extension.</p></li>
+          <li><h3>Add the free extension</h3><p>Install TableSnap Pro from the Chrome Web Store and pin it. It works in Chrome, Edge and Brave, with no account.</p></li>
+          <li><h3>Click it on any page</h3><p>Every table, grid and list is listed with its size. Hover to outline it on the page, then filter, drop columns and preview.</p></li>
+          <li><h3>Export, or go Pro once</h3><p>CSV and Copy for Sheets are free. Pay once for every row, .xlsx, JSON, Smart Lists and multi-page append, here and in the extension.</p></li>
         </ol>
       </div>
     </section>
 
     <!-- ============ COMPARISON ============ -->
     <section class="sec">
-      <div class="wrap wrap-narrow">
+      <div class="wrap">
         <div class="sec-head">
-          <span class="kicker">Why TableSnap</span>
-          <h2>Compared with the usual ways</h2>
+          <span class="label">04 / Compared</span>
+          <div><h2>How it stacks up against the usual ways.</h2></div>
         </div>
         <div class="cmp-wrap">
           <table class="cmp">
-            <thead><tr><th scope="col"></th><th scope="col">Copy &amp; paste</th><th scope="col">Cloud scrapers</th><th scope="col" class="us">TableSnap Pro</th></tr></thead>
+            <thead><tr><th scope="col"><span class="sr-only">Capability</span></th><th scope="col">Copy and paste</th><th scope="col">Cloud scrapers</th><th scope="col" class="us">TableSnap Pro</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Columns line up</th><td><span class="cn">✕</span> Often merged into one cell</td><td><span class="cy">✓</span></td><td class="us"><span class="cy">✓</span> incl. merged headers</td></tr>
-              <tr><th scope="row">₹ / GSTIN / long IDs intact</th><td><span class="cn">✕</span> â‚¹ and 1.23E+15</td><td>Varies</td><td class="us"><span class="cy">✓</span> UTF-8 BOM + native .xlsx</td></tr>
-              <tr><th scope="row">Product cards &amp; lists</th><td><span class="cn">✕</span></td><td><span class="cy">✓</span> after setup</td><td class="us"><span class="cy">✓</span> automatic Smart Lists</td></tr>
-              <tr><th scope="row">Multi-page tables</th><td>Page by page</td><td><span class="cy">✓</span></td><td class="us"><span class="cy">✓</span> Next ▸ append</td></tr>
-              <tr><th scope="row">Your data stays private</th><td><span class="cy">✓</span></td><td><span class="cn">✕</span> Sent to their servers</td><td class="us"><span class="cy">✓</span> 100% on-device</td></tr>
+              <tr><th scope="row">Columns line up</th><td><span class="cn">✕</span>Often merged into one cell</td><td><span class="cy">✓</span>Yes</td><td class="us"><span class="cy">✓</span>Including merged headers</td></tr>
+              <tr><th scope="row">₹, GSTINs and long IDs intact</th><td><span class="cn">✕</span>â‚¹ and 1.23E+15</td><td>Varies</td><td class="us"><span class="cy">✓</span>UTF-8 CSV and native .xlsx</td></tr>
+              <tr><th scope="row">Product cards and lists</th><td><span class="cn">✕</span>No</td><td><span class="cy">✓</span>After setup</td><td class="us"><span class="cy">✓</span>Detected automatically</td></tr>
+              <tr><th scope="row">Multi-page tables</th><td>Page by page</td><td><span class="cy">✓</span>Yes</td><td class="us"><span class="cy">✓</span>Next ▸ append</td></tr>
+              <tr><th scope="row">Data stays private</th><td><span class="cy">✓</span>Yes</td><td><span class="cn">✕</span>Sent to their servers</td><td class="us"><span class="cy">✓</span>100% on-device</td></tr>
               <tr><th scope="row">Price</th><td>Free, slow</td><td>Monthly subscription</td><td class="us">Free, or <span data-price></span> once</td></tr>
             </tbody>
           </table>
@@ -430,118 +372,121 @@
     <section id="pricing" class="sec">
       <div class="wrap">
         <div class="sec-head">
-          <span class="kicker">Pricing</span>
-          <h2>Free to try. Pay once to own it.</h2>
-          <p>No subscription, no account. One Lifetime Pro pass unlocks this website and the Chrome extension in your browser.</p>
+          <span class="label">05 / Pricing</span>
+          <div>
+            <h2>Free to try. Pay once to own it.</h2>
+            <p>No subscription and no account. One Lifetime Pro pass unlocks this site and the Chrome extension in your browser.</p>
+          </div>
         </div>
         <div class="plans">
           <div class="plan">
-            <span class="plan-name">Free</span>
+            <div class="plan-top"><span class="plan-name">Starter</span><span class="plan-note">no card needed</span></div>
             <div class="price"><b>Free</b><span>forever</span></div>
             <p class="plan-sub">Enough to see it work on your own pages.</p>
             <ul class="ticks">
-              <li>Unlimited scanning, previews and highlighting</li>
-              <li>10 rows per export, 3 exports per day</li>
-              <li>CSV (Excel-safe UTF-8) and Copy for Sheets</li>
-              <li>Filter rows, drop columns, trim and drop empty rows</li>
-              <li class="lock">Smart Lists, .xlsx, JSON, multi-page append</li>
+              <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Unlimited scanning, previews and highlighting</li>
+              <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>10 rows per export, 3 exports a day</li>
+              <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>CSV and Copy for Sheets</li>
+              <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Filter, drop columns, trim, drop empty rows</li>
+              <li class="no"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg>Smart Lists, .xlsx, JSON, multi-page append</li>
             </ul>
-            <a class="btn btn-ghost btn-block" data-store href="https://chromewebstore.google.com/search/TableSnap%20Pro" target="_blank" rel="noopener">Add to Chrome, free</a>
-            <p class="plan-foot">Or <a href="#playground">use the web converter</a></p>
+            <a class="btn btn-line btn-block" data-store href="https://chromewebstore.google.com/search/TableSnap%20Pro" target="_blank" rel="noopener">Add to Chrome, free</a>
+            <p class="plan-foot">or <a href="#converter">use the converter above</a></p>
           </div>
           <div class="plan pro">
-            <span class="plan-badge">Lifetime · one-time</span>
-            <span class="plan-name">Lifetime Pro</span>
-            <div class="price"><b data-price></b><span>one-time · no monthly fees</span></div>
-            <p class="plan-sub">Every row, every format, on every page. Forever.</p>
+            <div class="plan-top"><span class="plan-name">Lifetime Pro</span><span class="plan-note">one-time payment</span></div>
+            <div class="price"><b data-price></b><span>once, no monthly fees</span></div>
+            <p class="plan-sub">Every row, every format, on every page.</p>
             <ul class="ticks">
-              <li><strong>Unlimited rows and exports</strong></li>
-              <li>Smart Lists with price, rating and link columns</li>
-              <li>Native Excel .xlsx and developer JSON</li>
-              <li>Next ▸ pagination append into one file</li>
-              <li>Remove duplicates, currency → real numbers</li>
-              <li>Website + extension sync, all future updates</li>
+              <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span><strong>Unlimited rows and exports</strong></span></li>
+              <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Smart Lists with price, rating and link columns</li>
+              <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Native Excel .xlsx and JSON</li>
+              <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Next ▸ pagination append into one file</li>
+              <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Remove duplicates, currency to numbers</li>
+              <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Website and extension, all future updates</li>
             </ul>
-            <a class="btn btn-primary btn-block btn-lg" data-buy href="#pricing" target="_blank" rel="noopener">Get Lifetime Pro <span data-price></span></a>
-            <p class="plan-foot">Secure checkout by Razorpay: UPI, cards, net banking. <button class="linkish" type="button" data-activate>Already paid? Activate</button></p>
+            <a class="btn btn-primary btn-block btn-lg" data-buy href="#pricing" target="_blank" rel="noopener"><span>Get Lifetime Pro for <span data-price></span></span></a>
+            <p class="plan-foot">Checkout by Razorpay: UPI, cards, net banking. <button class="textlink" type="button" data-activate>Already paid?</button></p>
           </div>
         </div>
-        <div class="guarantee">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.2" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
-          <span>7-day technical guarantee: if it doesn't work on standard HTML tables for you, we fix it or refund you.</span>
-        </div>
+        <p class="guarantee">7-day guarantee: if it doesn't work on standard HTML tables for you, we fix it or refund you. See the <a href="#legal" data-legal="refund" class="textlink">refund policy</a>.</p>
       </div>
     </section>
 
     <!-- ============ FAQ ============ -->
     <section id="faq" class="sec">
-      <div class="wrap wrap-narrow">
+      <div class="wrap">
         <div class="sec-head">
-          <span class="kicker">FAQ</span>
-          <h2>Questions, answered</h2>
-        </div>
-        <div class="faq">
-          <details open><summary>How do I export a table from a website to Excel?</summary><div class="a"><p>Install the TableSnap Pro Chrome extension, open the page, and click the TableSnap icon. It lists every table and repeating list on the page and highlights the one you hover. Pick one and click <strong>Excel (.xlsx)</strong>, <strong>CSV</strong> or <strong>Copy for Sheets</strong>. You can also paste a table into the <a href="#playground">free web converter</a> above.</p></div></details>
-          <details><summary>Is my data uploaded anywhere?</summary><div class="a"><p>No. TableSnap reads the page inside your browser and builds the file on your device. Table data is never sent to any server. The extension only asks for the <code>activeTab</code>, <code>scripting</code> and <code>storage</code> permissions, and only runs on a page when you click its icon.</p></div></details>
-          <details><summary>What does the free plan include?</summary><div class="a"><p>Unlimited scanning and previews, up to 10 rows per export, and 3 CSV or clipboard exports per day. Smart Lists, .xlsx, JSON, multi-page append and the advanced auto-clean options are part of Lifetime Pro.</p></div></details>
-          <details><summary>Is Lifetime Pro a subscription?</summary><div class="a"><p>No. It's a single one-time payment of <span data-price></span> through Razorpay (UPI, cards, net banking and international cards). There are no monthly fees, and future updates are included.</p></div></details>
-          <details><summary>Does it work with the GST portal, NSE or merged-header reports?</summary><div class="a"><p>Yes. TableSnap normalises <code>colspan</code> and <code>rowspan</code>, so multi-level headers such as <em>Q1 › Revenue</em> become one clean header row. GSTINs, long IDs and leading zeros stay as text, so Excel doesn't turn them into scientific notation.</p></div></details>
-          <details><summary>How do I export every page of a paginated table?</summary><div class="a"><p>With Pro, add page 1, then press <strong>Next ▸</strong> in the extension. TableSnap clicks the site's own Next button, waits for the new rows, and appends pages 2, 3, 4 and onward into one export with duplicate rows removed. Try it with the <em>Paginated directory</em> sample above.</p></div></details>
-          <details><summary>How do I activate Pro after paying?</summary><div class="a"><p>After checkout, open <button class="linkish" type="button" data-activate>Activate Pro</button> here or in the extension and enter your checkout email and the Razorpay payment ID from your receipt (it starts with <code>pay_</code>). Activating on this website also unlocks the installed extension in the same Chrome profile.</p></div></details>
-          <details><summary>Which browsers are supported?</summary><div class="a"><p>Chrome, Microsoft Edge, Brave and other Chromium browsers (version 116 or newer) on Windows, macOS, Linux and ChromeOS. The web converter on this page works in any modern browser, including on mobile.</p></div></details>
-          <details><summary>What's the refund policy?</summary><div class="a"><p>If TableSnap doesn't work on standard HTML tables for you within 7 days of purchase, email <a href="mailto:arthnodesystems@gmail.com">arthnodesystems@gmail.com</a> with your Razorpay payment ID for a fix or a full refund. Details are in the <a href="#legal" data-legal="refund">refund policy</a>.</p></div></details>
+          <span class="label">06 / FAQ</span>
+          <div>
+            <h2 style="margin-bottom:32px">Questions, answered.</h2>
+            <div class="faq">
+              <details open><summary>How do I export a table from a website to Excel?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="a"><p>Install the TableSnap Pro Chrome extension, open the page, and click the TableSnap icon. It lists every table and repeating list on the page and outlines the one you hover. Pick one and click <strong>Excel (.xlsx)</strong>, <strong>CSV</strong> or <strong>Copy for Sheets</strong>. You can also paste a table into the <a href="#converter">converter</a> above.</p></div></details>
+              <details><summary>Is my data uploaded anywhere?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="a"><p>No. TableSnap reads the page inside your browser and builds the file on your device. Table data is never sent to any server. The extension only asks for the <code>activeTab</code>, <code>scripting</code> and <code>storage</code> permissions, and only runs on a page when you click its icon.</p></div></details>
+              <details><summary>What does the free plan include?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="a"><p>Unlimited scanning and previews, up to 10 rows per export, and 3 CSV or clipboard exports per day. Smart Lists, .xlsx, JSON, multi-page append and the advanced auto-clean options are part of Lifetime Pro.</p></div></details>
+              <details><summary>Is Lifetime Pro a subscription?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="a"><p>No. It's a single one-time payment of <span data-price></span> through Razorpay (UPI, cards, net banking and international cards). There are no monthly fees, and future updates are included.</p></div></details>
+              <details><summary>Does it work with the GST portal, NSE or merged-header reports?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="a"><p>Yes. TableSnap normalises <code>colspan</code> and <code>rowspan</code>, so multi-level headers such as <em>Q1 › Revenue</em> become one clean header row. GSTINs, long IDs and leading zeros stay as text, so Excel doesn't turn them into scientific notation.</p></div></details>
+              <details><summary>How do I export every page of a paginated table?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="a"><p>With Pro, add page 1, then press <strong>Next ▸</strong> in the extension. TableSnap clicks the site's own Next button, waits for the new rows, and appends pages 2, 3, 4 and onward into one export with duplicate rows removed. Try the <em>3-page directory</em> sample above.</p></div></details>
+              <details><summary>How do I activate Pro after paying?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="a"><p>After checkout, open <button class="textlink" type="button" data-activate>Activate Pro</button> here or in the extension and enter your checkout email and the Razorpay payment ID from your receipt (it starts with <code>pay_</code>). Activating on this website also unlocks the installed extension in the same Chrome profile.</p></div></details>
+              <details><summary>Which browsers are supported?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="a"><p>Chrome, Microsoft Edge, Brave and other Chromium browsers (version 116 or newer) on Windows, macOS, Linux and ChromeOS. The converter on this page works in any modern browser, including on mobile.</p></div></details>
+              <details><summary>What's the refund policy?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><div class="a"><p>If TableSnap doesn't work on standard HTML tables for you within 7 days of purchase, email <a href="mailto:arthnodesystems@gmail.com">arthnodesystems@gmail.com</a> with your Razorpay payment ID for a fix or a full refund. Details are in the <a href="#legal" data-legal="refund">refund policy</a>.</p></div></details>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ============ FINAL CTA ============ -->
-    <section class="sec">
+    <!-- ============ CLOSE ============ -->
+    <section class="sec close">
       <div class="wrap">
-        <div class="cta-box">
+        <div>
           <h2>Stop retyping tables.</h2>
-          <p>Install the free extension and export your first table in under a minute. Upgrade only if it earns its place.</p>
-          <div class="row">
-            <a class="btn btn-primary btn-lg" data-store href="https://chromewebstore.google.com/search/TableSnap%20Pro" target="_blank" rel="noopener">Add to Chrome, it's free</a>
-            <a class="btn btn-ghost btn-lg" data-buy href="#pricing" target="_blank" rel="noopener">Get Lifetime Pro <span data-price></span></a>
-          </div>
+          <p>Install the free extension and export your first table in under a minute.</p>
+        </div>
+        <div class="row">
+          <a class="btn btn-primary btn-lg" data-store href="https://chromewebstore.google.com/search/TableSnap%20Pro" target="_blank" rel="noopener">Add to Chrome, free</a>
+          <a class="btn btn-line btn-lg" data-buy href="#pricing" target="_blank" rel="noopener"><span>Get Pro for <span data-price></span></span></a>
         </div>
       </div>
     </section>
 
     <!-- ============ LEGAL ============ -->
     <section id="legal" class="sec">
-      <div class="wrap wrap-narrow">
-        <div class="sec-head" style="margin-bottom:28px"><span class="kicker">Legal</span><h2 style="font-size:28px">Terms, privacy and refunds</h2></div>
-        <div class="legal">
-          <div class="legal-tabs" role="tablist" aria-label="Legal documents">
-            <button type="button" role="tab" id="tab-terms" aria-controls="legal-terms" aria-selected="true">Terms of Use</button>
-            <button type="button" role="tab" id="tab-privacy" aria-controls="legal-privacy" aria-selected="false" tabindex="-1">Privacy Policy</button>
-            <button type="button" role="tab" id="tab-refund" aria-controls="legal-refund" aria-selected="false" tabindex="-1">Licence &amp; Refunds</button>
-          </div>
-          <div class="legal-body" tabindex="0">
-            <div id="legal-terms" role="tabpanel" aria-labelledby="tab-terms">
-              <h3>1. Acceptance and scope</h3>
-              <p>By using the TableSnap Pro website or installing the TableSnap Pro Chrome extension (together, the "Software"), operated by <strong>Arthnode Systems</strong> ("we", "us"), you agree to these Terms. TableSnap Pro is a client-side productivity tool that converts tables and repeating lists already shown in your own browser into spreadsheet and data formats (.xlsx, .csv, .tsv, .json).</p>
-              <h3>2. Permitted use</h3>
-              <p>The Software runs on your device and only processes content already rendered in your browser. You are responsible for making sure your use of data from third-party websites complies with applicable law and those websites' terms. You may not reverse-engineer, redistribute or resell the Software or its licence keys.</p>
-              <h3>3. Licence</h3>
-              <p>Lifetime Pro is a personal, non-transferable licence for one person's use of the Software on their own browsers. Sharing payment IDs or licence keys publicly may lead to the licence being revoked.</p>
-              <h3>4. Disclaimer and liability</h3>
-              <p>The Software is provided "as is" without warranties of any kind. Arthnode Systems is not liable for indirect, incidental or consequential damages arising from formatting differences on third-party websites or from use of exported files. These Terms are governed by the laws of India, with jurisdiction in the courts of Maharashtra.</p>
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="label">Legal</span>
+          <div>
+            <h2 style="font-size:24px;margin-bottom:20px">Terms, privacy and refunds</h2>
+            <div class="tabs" role="tablist" aria-label="Legal documents">
+              <button type="button" role="tab" id="tab-terms" aria-controls="legal-terms" aria-selected="true">Terms of Use</button>
+              <button type="button" role="tab" id="tab-privacy" aria-controls="legal-privacy" aria-selected="false" tabindex="-1">Privacy Policy</button>
+              <button type="button" role="tab" id="tab-refund" aria-controls="legal-refund" aria-selected="false" tabindex="-1">Licence &amp; Refunds</button>
             </div>
-            <div id="legal-privacy" role="tabpanel" aria-labelledby="tab-privacy" hidden>
-              <h3>1. On-device processing, no data collection</h3>
-              <p>All page scanning, table parsing and file generation run locally in your browser, using Chrome's <code>activeTab</code> and <code>scripting</code> permissions only when you click the extension. <strong>We never collect, transmit, store or sell your browsing history, page contents or exported data.</strong> The web converter on this page also runs entirely in your browser.</p>
-              <h3>2. Licence and payments</h3>
-              <p>Payments are processed by Razorpay; we never see your card or UPI details. To keep Pro unlocked, we store your checkout email, payment ID, a random device ID and an activation signature in your browser's <code>localStorage</code> and <code>chrome.storage</code>. To confirm a purchase or prevent licence abuse, the email, payment ID and device ID you enter may be checked against Razorpay through our own licence server. Table data is never part of that check.</p>
-              <h3>3. Analytics and cookies</h3>
-              <p>This website sets no advertising or tracking cookies. Fonts are served by Google Fonts. Contact <a href="mailto:arthnodesystems@gmail.com">arthnodesystems@gmail.com</a> to ask about or delete any data linked to your purchase.</p>
-            </div>
-            <div id="legal-refund" role="tabpanel" aria-labelledby="tab-refund" hidden>
-              <h3>1. Free tier and Lifetime Pro</h3>
-              <p>The free tier allows up to 10 rows per export and up to 3 exports per day so you can check compatibility before buying. Lifetime Pro is a one-time purchase that removes these limits and unlocks Pro features for the lifetime of the product.</p>
-              <h3>2. Refunds and support</h3>
-              <p>Because Pro unlocks immediately, sales are generally final. However, if a technical defect stops the extension or the web converter from working on standard HTML tables within 7 days of purchase, email <a href="mailto:arthnodesystems@gmail.com">arthnodesystems@gmail.com</a> with your Razorpay payment ID (<code>pay_…</code>) for priority help or a full refund. Refunded licences are deactivated.</p>
+            <div class="legal-body">
+              <div id="legal-terms" role="tabpanel" aria-labelledby="tab-terms">
+                <h3>1. Acceptance and scope</h3>
+                <p>By using the TableSnap Pro website or installing the TableSnap Pro Chrome extension (together, the "Software"), operated by <strong>Arthnode Systems</strong> ("we", "us"), you agree to these Terms. TableSnap Pro is a client-side productivity tool that converts tables and repeating lists already shown in your own browser into spreadsheet and data formats (.xlsx, .csv, .tsv, .json).</p>
+                <h3>2. Permitted use</h3>
+                <p>The Software runs on your device and only processes content already rendered in your browser. You are responsible for making sure your use of data from third-party websites complies with applicable law and those websites' terms. You may not reverse-engineer, redistribute or resell the Software or its licence keys.</p>
+                <h3>3. Licence</h3>
+                <p>Lifetime Pro is a personal, non-transferable licence for one person's use of the Software on their own browsers. Sharing payment IDs or licence keys publicly may lead to the licence being revoked.</p>
+                <h3>4. Disclaimer and liability</h3>
+                <p>The Software is provided "as is" without warranties of any kind. Arthnode Systems is not liable for indirect, incidental or consequential damages arising from formatting differences on third-party websites or from use of exported files. These Terms are governed by the laws of India, with jurisdiction in the courts of Maharashtra.</p>
+              </div>
+              <div id="legal-privacy" role="tabpanel" aria-labelledby="tab-privacy" hidden>
+                <h3>1. On-device processing, no data collection</h3>
+                <p>All page scanning, table parsing and file generation run locally in your browser, using Chrome's <code>activeTab</code> and <code>scripting</code> permissions only when you click the extension. <strong>We never collect, transmit, store or sell your browsing history, page contents or exported data.</strong> The converter on this page also runs entirely in your browser.</p>
+                <h3>2. Licence and payments</h3>
+                <p>Payments are processed by Razorpay; we never see your card or UPI details. To keep Pro unlocked, we store your checkout email, payment ID, a random device ID and an activation signature in your browser's <code>localStorage</code> and <code>chrome.storage</code>. To confirm a purchase or prevent licence abuse, the email, payment ID and device ID you enter may be checked against Razorpay through our own licence server. Table data is never part of that check.</p>
+                <h3>3. Analytics and cookies</h3>
+                <p>This website sets no advertising or tracking cookies. Fonts are served by Google Fonts. Contact <a href="mailto:arthnodesystems@gmail.com">arthnodesystems@gmail.com</a> to ask about or delete any data linked to your purchase.</p>
+              </div>
+              <div id="legal-refund" role="tabpanel" aria-labelledby="tab-refund" hidden>
+                <h3>1. Free tier and Lifetime Pro</h3>
+                <p>The free tier allows up to 10 rows per export and up to 3 exports per day so you can check compatibility before buying. Lifetime Pro is a one-time purchase that removes these limits and unlocks Pro features for the lifetime of the product.</p>
+                <h3>2. Refunds and support</h3>
+                <p>Because Pro unlocks immediately, sales are generally final. However, if a technical defect stops the extension or the converter from working on standard HTML tables within 7 days of purchase, email <a href="mailto:arthnodesystems@gmail.com">arthnodesystems@gmail.com</a> with your Razorpay payment ID (<code>pay_…</code>) for priority help or a full refund. Refunded licences are deactivated.</p>
+              </div>
             </div>
           </div>
         </div>
@@ -552,55 +497,53 @@
   <footer>
     <div class="wrap foot">
       <div>
-        <a class="brand" href="/"><img src="/assets/img/icon48.png" width="28" height="28" alt="" /><span>TableSnap<b>Pro</b></span></a>
+        <a class="brand" href="/"><img src="/assets/img/icon48.png" width="26" height="26" alt="" /><span>TableSnap<b>Pro</b></span></a>
         <p class="foot-made">Made with love ❤️ in India.</p>
-        <p style="margin:0">Built by Arthnode Systems · <a href="mailto:arthnodesystems@gmail.com">arthnodesystems@gmail.com</a></p>
+        <p class="foot-by">Built by Arthnode Systems · <a href="mailto:arthnodesystems@gmail.com">arthnodesystems@gmail.com</a></p>
       </div>
       <nav class="foot-links" aria-label="Footer">
-        <a href="#playground">Web converter</a>
-        <a href="#features">Features</a>
-        <a href="#pricing">Pricing</a>
-        <a href="#faq">FAQ</a>
+        <a href="#converter">Converter</a>
         <a href="#legal" data-legal="terms">Terms of Use</a>
+        <a href="#features">Features</a>
         <a href="#legal" data-legal="privacy">Privacy Policy</a>
+        <a href="#pricing">Pricing</a>
         <a href="#legal" data-legal="refund">Refund Policy</a>
+        <a href="#faq">FAQ</a>
       </nav>
     </div>
   </footer>
 
-  <!-- Activation modal -->
   <div id="activateModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="actTitle">
     <div class="modal-card">
-      <button class="modal-x" type="button" data-close aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <span class="pill pill-teal">Lifetime Pro</span>
+      <button class="modal-x" type="button" data-close aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <span class="label">Lifetime Pro</span>
       <h3 id="actTitle">Activate Pro in this browser</h3>
-      <p id="actIntro">Enter the email you used at checkout and the Razorpay payment ID from your receipt. It starts with <code>pay_</code>. The installed extension in this Chrome profile unlocks too.</p>
+      <p id="actIntro">Enter the email you used at checkout and the Razorpay payment ID from your receipt. It starts with <code>pay_</code>. The extension in this Chrome profile unlocks too.</p>
       <form id="activateForm" novalidate>
         <div class="field"><label for="actEmail">Checkout email</label><input id="actEmail" type="email" autocomplete="email" placeholder="you@company.com" required /></div>
-        <div class="field"><label for="actId">Razorpay payment ID or founder key</label><input id="actId" type="text" autocomplete="off" spellcheck="false" placeholder="pay_XXXXXXXXXXXXXX" required /></div>
+        <div class="field"><label for="actId">Razorpay payment ID or founder key</label><input id="actId" class="mono" type="text" autocomplete="off" spellcheck="false" placeholder="pay_XXXXXXXXXXXXXX" required /></div>
         <p id="actMsg" class="form-msg hidden" role="alert"></p>
         <button id="actSubmit" class="btn btn-primary btn-block" type="submit">Activate Lifetime Pro</button>
       </form>
-      <p class="hint" style="margin:12px 0 0">Device <span id="actDevice" class="mono"></span> · Lost your receipt? Email <a href="mailto:arthnodesystems@gmail.com">arthnodesystems@gmail.com</a>.</p>
+      <p class="hint">Device <span id="actDevice" class="mono"></span> · Lost your receipt? Email <a href="mailto:arthnodesystems@gmail.com">arthnodesystems@gmail.com</a>.</p>
     </div>
   </div>
 
-  <!-- Upsell modal -->
   <div id="upsellModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="upTitle">
     <div class="modal-card">
-      <button class="modal-x" type="button" data-close aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <span class="pill pill-free" id="upKicker">LIFETIME PRO</span>
+      <button class="modal-x" type="button" data-close aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <span class="label" id="upKicker">LIFETIME PRO</span>
       <h3 id="upTitle">Every row. Every format. Forever.</h3>
       <p id="upText"></p>
-      <div class="upsell-price"><b data-price></b><span>one-time · lifetime</span></div>
-      <ul class="upsell-list">
-        <li>Unlimited rows and exports</li>
-        <li>Smart Lists, .xlsx and JSON</li>
-        <li>Next ▸ multi-page append</li>
-        <li>Website + Chrome extension</li>
+      <div class="up-price"><b data-price></b><span>once, for life</span></div>
+      <ul class="up-list">
+        <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Unlimited rows and exports</li>
+        <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Smart Lists, .xlsx and JSON</li>
+        <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Next ▸ multi-page append</li>
+        <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Website and Chrome extension</li>
       </ul>
-      <a class="btn btn-primary btn-block btn-lg" data-buy href="#pricing" target="_blank" rel="noopener">Get Lifetime Pro <span data-price></span></a>
-      <p class="hint" style="text-align:center;margin:12px 0 0">Already paid? <button class="linkish" type="button" data-activate>Activate here</button></p>
+      <a class="btn btn-primary btn-block btn-lg" data-buy href="#pricing" target="_blank" rel="noopener"><span>Get Lifetime Pro for <span data-price></span></span></a>
+      <p class="hint" style="text-align:center">Already paid? <button class="textlink" type="button" data-activate>Activate here</button></p>
     </div>
   </div>
 
