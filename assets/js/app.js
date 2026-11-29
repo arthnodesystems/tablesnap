@@ -6,8 +6,8 @@
  */
 import { applyCleaning, filterRows, selectColumns, cleanNumber } from "./lib/clean.js";
 import { toCSV, toTSV, toJSON, toXLSX, downloadBlob, slugify } from "./lib/exporters.js";
-import { getLicenseState, activateLicense, getDeviceId, readCheckoutReturn, createOrder, activateFromCheckout, getExportsUsed, consumeExport } from "./license.js";
-import { CHECKOUT_LOGO } from "./brand-logo.js";
+import { getLicenseState, activateLicense, getDeviceId, readCheckoutReturn, createOrder, activateFromCheckout, getExportsUsed, consumeExport } from "./license.js?v=2.0.1";
+import { CHECKOUT_LOGO } from "./brand-logo.js?v=2.0.1";
 import { parsePasted, sampleInvoices, sampleMerged, sampleList, samplePages } from "./parse.js";
 
 const FREE_ROW_LIMIT = 10;
