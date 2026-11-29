@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "TableSnap Pro — Web Table & List to Excel, CSV, JSON",
+  "short_name": "TableSnap Pro",
+  "version": "2.0.0",
+  "description": "Export any web table, data grid or product/directory list to Excel (.xlsx), CSV, Google Sheets or JSON in one click. 100% on-device.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": ["https://tablesnap-lyart.vercel.app/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://tablesnap-lyart.vercel.app/*"],
+      "js": ["sync.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "TableSnap Pro — export tables & lists",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; base-uri 'none'; form-action 'none'"
+  }
+}

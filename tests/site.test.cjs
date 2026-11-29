@@ -1,6 +1,6 @@
 /*
- * End-to-end checks for the TableSnap Pro website.
- *   python3 -m http.server 4173 --directory .   (from the repo root)
+ * End-to-end checks for the TableSnap Pro website + /api/verify-payment.
+ *   MOCK_RAZORPAY=1 node tests/server.cjs 4173   (from the repo root)
  *   node tests/site.test.cjs [baseUrl] [outDir]
  * Needs Playwright with Chromium. Not deployed (see .vercelignore).
  */
@@ -217,7 +217,55 @@ async function download(p, sel) {
     check("payment params stripped from URL", !p.url().includes("razorpay"), p.url());
     const p2 = await open(c, "/?pro_activated=1");
     check("?pro_activated=1 does nothing", (await text(p2, "#planLabel")).includes("Free plan"));
+    const p3 = await open(c, "/?payment=success");
+    await p3.waitForTimeout(300);
+    check("?payment=success opens the thank-you activation form", (await visible(p3, "#activateModal")) && (await text(p3, "#actTitle")).includes("Thanks"));
+    check("?payment=success stripped, still Free", !p3.url().includes("payment=") && (await text(p3, "#planLabel")).includes("Free plan"), p3.url());
     await c.close();
+  }
+
+  console.log("\nLive verification (/api/verify-payment, mocked Razorpay)");
+  {
+    const c = await ctx(browser);
+    const p = await open(c, "/?payment=success&razorpay_payment_id=pay_Gz7Lq2Wn5Xc8Rt");
+    await p.waitForTimeout(300);
+    await p.fill("#actEmail", "someone@else.com");
+    await p.click("#actSubmit");
+    await p.waitForSelector("#actMsg:not(.hidden)");
+    check("wrong checkout email refused by server", (await text(p, "#actMsg")).includes("doesn't match"), await text(p, "#actMsg"));
+    await p.fill("#actEmail", "USA@example.com");
+    await p.click("#actSubmit");
+    await p.waitForTimeout(1200);
+    check("real payment verified → Lifetime Pro", (await text(p, "#planLabel")).includes("Lifetime Pro"));
+    const lic = await p.evaluate(() => JSON.parse(localStorage.getItem("tablesnap_pro_license")));
+    check("licence stores server token + verifiedAt", typeof lic.serverToken === "string" && lic.serverToken.split(".").length === 2 && lic.verifiedAt > 0);
+    await c.close();
+    const c2 = await ctx(browser);
+    const p2 = await open(c2);
+    await p2.click("#stripActivate");
+    await p2.fill("#actEmail", "a@b.co");
+    await p2.fill("#actId", "pay_P9xK2m8L9q1W2z");
+    await p2.click("#actSubmit");
+    await p2.waitForSelector("#actMsg:not(.hidden)");
+    check("made-up but valid-looking pay_ ID refused (v1.3 hole closed)", (await text(p2, "#actMsg")).includes("couldn't find") && (await p2.evaluate(() => localStorage.getItem("tablesnap_pro_license"))) === null, await text(p2, "#actMsg"));
+    await p2.fill("#actEmail", "");
+    await p2.fill("#actId", "TSPRO-OLDK-9999-" + djb2Hex("OLDK-9999-TABLESNAP_INDIA_2026", 4));
+    await p2.click("#actSubmit");
+    await p2.waitForTimeout(600);
+    check("checksum-valid founder key not on allow-list refused", (await text(p2, "#actMsg")).includes("not valid") && (await text(p2, "#planLabel")).includes("Free plan"), await text(p2, "#actMsg"));
+    // Razorpay outage → provisional unlock, then confirmed
+    await p2.evaluate(() => fetch("/__mock", { method: "POST", body: JSON.stringify({ down: true }) }));
+    await p2.fill("#actEmail", "buyer@example.com");
+    await p2.fill("#actId", "pay_Ab3dE5gH7jK9mN");
+    await p2.click("#actSubmit");
+    await p2.waitForTimeout(1200);
+    check("Razorpay down → provisional Pro (confirming)", (await text(p2, "#planLabel")).includes("confirming"), await text(p2, "#planLabel"));
+    await p2.evaluate(() => fetch("/__mock", { method: "POST", body: JSON.stringify({ down: false }) }));
+    await p2.reload({ waitUntil: "networkidle" });
+    await p2.waitForTimeout(600);
+    check("back online → confirmed Lifetime Pro", !(await text(p2, "#planLabel")).includes("confirming") && (await text(p2, "#planLabel")).includes("Lifetime Pro"));
+    check("no JS errors", p2.errors.filter((e) => !/Failed to load resource: the server responded with a status of (403|404|503)/.test(e)).length === 0, p2.errors);
+    await c2.close();
   }
 
   console.log("\nLicences");

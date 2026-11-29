@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TableSnap Pro</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="" class="logo" width="28" height="28" />
+      <div class="brand-text">
+        <span class="brand-name">TableSnap <b>Pro</b></span>
+        <span class="brand-sub" id="pageHost">Scanning…</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="planPill" class="pill pill-free" type="button" title="Your plan">FREE</button>
+      <button id="rescanBtn" class="icon-btn" type="button" title="Rescan page (R)" aria-label="Rescan page">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="app">
+    <!-- status / empty states -->
+    <section id="statusCard" class="status-card">
+      <div class="spinner" id="statusSpinner"></div>
+      <div>
+        <p id="statusTitle" class="status-title">Scanning this page…</p>
+        <p id="statusText" class="status-text">Looking for tables, data grids and repeating lists.</p>
+      </div>
+    </section>
+
+    <div id="changedBar" class="changed-bar hidden">
+      <span>This page changed since the scan.</span>
+      <button id="changedRescan" class="link-btn" type="button">Refresh results</button>
+    </div>
+
+    <!-- dataset list -->
+    <section id="datasetSection" class="hidden">
+      <div class="section-head">
+        <span id="datasetCount" class="section-label">Datasets</span>
+        <span class="section-hint">Hover to highlight on page</span>
+      </div>
+      <ul id="datasetList" class="dataset-list" role="listbox" aria-label="Datasets found on this page"></ul>
+    </section>
+
+    <!-- preview -->
+    <section id="previewSection" class="card hidden">
+      <div class="preview-head">
+        <div class="preview-title-wrap">
+          <span id="previewKind" class="kind-chip">TABLE</span>
+          <span id="previewTitle" class="preview-title"></span>
+        </div>
+        <span id="previewStats" class="mono stats"></span>
+      </div>
+      <div class="search-row">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Filter rows… (exports respect the filter)" autocomplete="off" spellcheck="false" />
+        <span id="filterCount" class="mono filter-count"></span>
+      </div>
+      <p id="datasetNote" class="note hidden"></p>
+      <div class="table-wrap" id="tableWrap">
+        <table id="previewTable"></table>
+      </div>
+      <p class="col-hint">Click a column header to leave it out of the export.</p>
+
+      <div class="clean-row" role="group" aria-label="Auto-clean options">
+        <label class="toggle" title="Collapse extra spaces and line breaks"><input type="checkbox" id="optTrim" /><span>Trim spaces</span></label>
+        <label class="toggle" title="Remove rows where every cell is blank"><input type="checkbox" id="optEmpty" /><span>Empty rows</span></label>
+        <label class="toggle pro-only" title="Remove repeated rows"><input type="checkbox" id="optDedupe" /><span>Dedupe</span><i class="lock">PRO</i></label>
+        <label class="toggle pro-only" title="Turn ₹1,23,456.00 or ($1,200) into plain numbers Excel can sum"><input type="checkbox" id="optNumbers" /><span>₹/$ → numbers</span><i class="lock">PRO</i></label>
+      </div>
+
+      <!-- pagination append -->
+      <div id="appendBar" class="append-bar">
+        <div class="append-info">
+          <span class="append-title">Multi-page append <i class="lock" id="appendLock">PRO</i></span>
+          <span id="appendStatus" class="append-status">Stitch pages 1, 2, 3… into one export.</span>
+        </div>
+        <div class="append-actions">
+          <button id="appendAddBtn" class="btn btn-ghost btn-sm" type="button" title="Add the rows on this page to the stitched export">+ Add page</button>
+          <button id="appendNextBtn" class="btn btn-ghost btn-sm" type="button" title="Add this page, click the site's Next button and add the next page">Next ▸</button>
+          <button id="appendClearBtn" class="btn btn-ghost btn-sm hidden" type="button" title="Discard stitched pages">✕</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- upgrade card (free only) -->
+    <section id="upgradeCard" class="upgrade hidden">
+      <div class="upgrade-top">
+        <div>
+          <p class="upgrade-kicker">LIFETIME PRO · ONE-TIME</p>
+          <p class="upgrade-title">Every row. Every format. Forever.</p>
+        </div>
+        <a id="buyBtn" class="btn btn-buy" href="#" target="_blank" rel="noopener">Unlock <span id="buyPrice"></span></a>
+      </div>
+      <ul class="upgrade-list">
+        <li>Unlimited rows &amp; exports</li>
+        <li>Smart List scraping</li>
+        <li>Excel .xlsx + JSON</li>
+        <li>Multi-page append</li>
+      </ul>
+      <button id="activateToggle" class="link-btn" type="button" aria-expanded="false">Already paid? Activate this browser</button>
+      <form id="activateForm" class="activate hidden" autocomplete="off">
+        <input id="emailInput" type="email" placeholder="Checkout email" required />
+        <input id="licenseInput" type="text" placeholder="Payment ID (pay_…) or founder key" required spellcheck="false" />
+        <button id="activateBtn" class="btn btn-secondary" type="submit">Activate Pro</button>
+        <p id="activateMsg" class="activate-msg" role="status"></p>
+      </form>
+    </section>
+
+    <!-- pro account (pro only) -->
+    <section id="proCard" class="pro-card hidden">
+      <span class="pro-dot"></span>
+      <span id="proText">Lifetime Pro active</span>
+      <button id="deactivateBtn" class="link-btn muted" type="button">Deactivate</button>
+    </section>
+  </main>
+
+  <!-- sticky export dock: always visible -->
+  <section id="exportDock" class="dock hidden">
+    <div id="exportScope" class="scope hidden" role="radiogroup" aria-label="What to export">
+      <label><input type="radio" name="scope" value="page" checked /> This page</label>
+      <label><input type="radio" name="scope" value="stitched" /> <span id="scopeStitchedLabel">All stitched pages</span></label>
+    </div>
+
+    <div class="export-row">
+      <button id="csvBtn" class="btn btn-primary" type="button">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>CSV</span>
+      </button>
+      <button id="tsvBtn" class="btn btn-secondary" type="button" title="Copies tab-separated rows. Paste straight into Excel or Google Sheets.">Copy for Excel</button>
+      <button id="xlsxBtn" class="btn btn-ghost" type="button" title="Native Excel workbook">.xlsx <i class="lock">PRO</i></button>
+      <button id="jsonBtn" class="btn btn-ghost" type="button" title="JSON array of objects">JSON <i class="lock">PRO</i></button>
+    </div>
+    <p id="exportMeta" class="mono export-meta"></p>
+  </section>
+
+  <!-- feature-specific upsell sheet -->
+  <div id="sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-card">
+      <button id="sheetClose" class="icon-btn sheet-close" type="button" aria-label="Close">✕</button>
+      <p class="upgrade-kicker" id="sheetKicker">PRO FEATURE</p>
+      <p class="sheet-title" id="sheetTitle">Unlock this with Lifetime Pro</p>
+      <p class="sheet-text" id="sheetText"></p>
+      <a id="sheetBuy" class="btn btn-buy btn-block" href="#" target="_blank" rel="noopener">Get Lifetime Pro · <span id="sheetPrice"></span></a>
+      <p class="sheet-fine">One-time payment. No subscription. Activates instantly.</p>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span>🔒 100% on-device · Made with ❤️ in India</span>
+    <span id="toast" class="toast" role="status" aria-live="polite"></span>
+  </footer>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

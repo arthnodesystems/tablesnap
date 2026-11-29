@@ -6,7 +6,7 @@
  */
 import { applyCleaning, filterRows, selectColumns, cleanNumber } from "./lib/clean.js";
 import { toCSV, toTSV, toJSON, toXLSX, downloadBlob, slugify } from "./lib/exporters.js";
-import { getLicenseState, activateLicense, getDeviceId, readRedirectPaymentId, getExportsUsed, consumeExport } from "./license.js";
+import { getLicenseState, activateLicense, getDeviceId, readCheckoutReturn, getExportsUsed, consumeExport } from "./license.js";
 import { parsePasted, sampleInvoices, sampleMerged, sampleList, samplePages } from "./parse.js";
 
 const FREE_ROW_LIMIT = 10;
@@ -403,16 +403,18 @@ function upsell(kind) {
   openModal("upsellModal");
 }
 
-function openActivate(prefillId) {
+function openActivate(prefillId, fromCheckout) {
   $("actDevice").textContent = getDeviceId();
   $("actMsg").classList.add("hidden");
-  if (prefillId) {
-    $("actId").value = prefillId;
+  if (prefillId) $("actId").value = prefillId;
+  if (prefillId || fromCheckout) {
     $("actTitle").textContent = "Thanks for buying! One last step";
-    $("actIntro").textContent = "Enter the email you used at checkout to finish activating Lifetime Pro in this browser. Your payment ID is filled in from Razorpay.";
+    $("actIntro").textContent = prefillId
+      ? "Enter the email you used at checkout to finish activating Lifetime Pro in this browser. Your payment ID is filled in from Razorpay."
+      : "Enter the email you used at checkout and the payment ID from your Razorpay receipt email (it starts with pay_). We confirm it with Razorpay and unlock Lifetime Pro in this browser.";
   }
   openModal("activateModal");
-  if (prefillId) setTimeout(() => $("actEmail").focus(), 40);
+  if (prefillId || fromCheckout) setTimeout(() => $("actEmail").focus(), 40);
 }
 
 async function onActivateSubmit(e) {
@@ -530,10 +532,10 @@ function wire() {
 function init() {
   applyPricing();
   wire();
-  const redirectPid = readRedirectPaymentId(); // never unlocks; only pre-fills
+  const checkout = readCheckoutReturn(); // never unlocks; only opens + pre-fills the form
   loadDataset(SAMPLES.gst(), "gst");
   refreshLicence().then(() => {
-    if (redirectPid && !state.pro) openActivate(redirectPid);
+    if (checkout.returned && !state.pro) openActivate(checkout.pid, true);
   });
 }
 
