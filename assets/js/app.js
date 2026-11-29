@@ -7,6 +7,7 @@
 import { applyCleaning, filterRows, selectColumns, cleanNumber } from "./lib/clean.js";
 import { toCSV, toTSV, toJSON, toXLSX, downloadBlob, slugify } from "./lib/exporters.js";
 import { getLicenseState, activateLicense, getDeviceId, readCheckoutReturn, createOrder, activateFromCheckout, getExportsUsed, consumeExport } from "./license.js";
+import { CHECKOUT_LOGO } from "./brand-logo.js";
 import { parsePasted, sampleInvoices, sampleMerged, sampleList, samplePages } from "./parse.js";
 
 const FREE_ROW_LIMIT = 10;
@@ -479,9 +480,9 @@ async function startCheckout() {
       currency: order.currency,
       name: "Arthnode Systems",
       description: "TableSnap Pro Lifetime Pass",
-      image: window.location.origin + "/assets/img/icon128.png",
+      image: CHECKOUT_LOGO,
       notes: { product: "tablesnap-pro", plan: "lifetime" },
-      theme: { color: "#14b8a6" },
+      theme: { color: "#090D16", backdrop_color: "#090D16" },
       retry: { enabled: true },
       handler: onCheckoutSuccess,
       modal: { confirm_close: true }

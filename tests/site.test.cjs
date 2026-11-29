@@ -295,6 +295,9 @@ async function download(p, sel) {
     const o = await p.evaluate(() => ({ ...window.__rzpOpts, handler: undefined }));
     check("Buy opens checkout on the page (no redirect)", p.url() === startUrl, p.url());
     check("checkout branded Arthnode Systems · TableSnap Pro Lifetime Pass", o.name === "Arthnode Systems" && o.description === "TableSnap Pro Lifetime Pass", o);
+    check("popup theme + backdrop #090D16", o.theme && o.theme.color === "#090D16" && o.theme.backdrop_color === "#090D16", o.theme);
+    check("Arthnode logo embedded as a PNG data URI", typeof o.image === "string" && o.image.startsWith("data:image/png;base64,iVBOR") && o.image.length > 9000);
+    check("Razorpay frame forced to light color-scheme", await p.evaluate(() => { const d = document.createElement("div"); d.className = "razorpay-container"; document.body.append(d); const v = getComputedStyle(d).colorScheme; d.remove(); return v === "light"; }));
     check("India: order is ₹299 (29900 paise) from the server", o.currency === "INR" && o.amount === 29900 && /^order_/.test(o.order_id) && /^rzp_/.test(o.key), o);
     check("Pro unlocks automatically, no typing", (await text(p, "#planLabel")).includes("Lifetime Pro"));
     const lic = await p.evaluate(() => JSON.parse(localStorage.getItem("tablesnap_pro_license")));
