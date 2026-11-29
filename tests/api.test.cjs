@@ -15,7 +15,7 @@ function check(name, ok, extra) {
   console.log((ok ? "  ✓ " : "  ✗ ") + name + (ok || extra === undefined ? "" : "  → " + JSON.stringify(extra)));
 }
 
-async function call(method, body, envPatch, fn = handler) {
+async function call(method, body, envPatch, fn = handler, origin) {
   const saved = {};
   if (envPatch) for (const k of Object.keys(envPatch)) (saved[k] = process.env[k]), envPatch[k] === undefined ? delete process.env[k] : (process.env[k] = envPatch[k]);
   const headers = {};
@@ -31,7 +31,7 @@ async function call(method, body, envPatch, fn = handler) {
     },
     end: (s) => (out = s || "")
   };
-  await fn({ method, body, headers: { "content-type": "application/json" } }, res);
+  await fn({ method, body, headers: origin ? { "content-type": "application/json", origin } : { "content-type": "application/json" } }, res);
   for (const k of Object.keys(saved)) saved[k] === undefined ? delete process.env[k] : (process.env[k] = saved[k]);
   let json = null;
   try {
@@ -174,6 +174,25 @@ const post = (paymentId, email, deviceId = "DEV-WEB-ABC123", env) => call("POST"
   r = await ck(resp);
   check("checkout while Razorpay is down → 503", r.status === 503);
   m.mock.down = false;
+
+
+  console.log("\nAllowed extension IDs");
+  const OURS = "chrome-extension://icfjekpkhopfmnbimpikffdminkmfehp";
+  const OTHER = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";
+  r = await call("POST", { paymentId: "pay_Ab3dE5gH7jK9mN", email: "buyer@example.com" }, null, handler, OURS);
+  check("published extension id → allowed", r.status === 200 && r.json.ok);
+  r = await call("POST", { paymentId: "pay_Ab3dE5gH7jK9mN", email: "buyer@example.com" }, null, handler, OTHER);
+  check("any other extension → 403 origin_not_allowed", r.status === 403 && r.json.code === "origin_not_allowed");
+  r = await call("POST", { currency: "INR" }, null, createOrder, OTHER);
+  check("create-order also refuses other extensions", r.status === 403);
+  r = await call("OPTIONS", null, null, handler, OTHER);
+  check("preflight from other extension refused", r.status === 403);
+  r = await call("POST", { paymentId: "pay_Ab3dE5gH7jK9mN", email: "buyer@example.com" }, null, handler, "https://tablesnap-lyart.vercel.app");
+  check("website origin → allowed", r.status === 200);
+  r = await call("POST", { paymentId: "pay_Ab3dE5gH7jK9mN", email: "buyer@example.com" }, { ALLOWED_EXTENSION_IDS: "abcdefghijklmnopabcdefghijklmnop, icfjekpkhopfmnbimpikffdminkmfehp" }, handler, OTHER);
+  check("ALLOWED_EXTENSION_IDS env adds ids", r.status === 200);
+  r = await call("POST", { paymentId: "pay_Ab3dE5gH7jK9mN", email: "buyer@example.com" }, { ALLOWED_EXTENSION_IDS: "abcdefghijklmnopabcdefghijklmnop" }, handler, OURS);
+  check("env list replaces the default", r.status === 403);
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

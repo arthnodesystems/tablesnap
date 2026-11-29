@@ -23,6 +23,7 @@
 "use strict";
 
 const crypto = require("crypto");
+const { originAllowed } = require("./_lib/origin.js");
 
 const MIN_AMOUNT = { INR: 29900, USD: 1900 }; // ₹299.00 / $19.00 in the smallest unit
 const PAYMENT_ID_RE = /^pay_[A-Za-z0-9]{14}$/;
@@ -141,6 +142,7 @@ function paymentEmails(p) {
 
 async function handler(req, res) {
   setCors(res);
+  if (!originAllowed(req)) return fail(res, 403, "origin_not_allowed", "This extension isn't allowed to use the TableSnap Pro licence server.");
   if (req.method === "OPTIONS") {
     res.statusCode = 204;
     return res.end();

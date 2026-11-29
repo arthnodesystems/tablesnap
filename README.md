@@ -50,6 +50,7 @@ Both modes then:
 - `200 { ok, token, plan, captured, email, paymentId }`: token is `b64url(payload).b64url(HMAC-SHA256)` signed with `LICENSE_SIGNING_SECRET`.
 - `4xx { ok:false, code, error }`: clients clear the licence. `5xx`: clients keep a 72 hour provisional unlock.
 - `GET` returns `{ ok, configured, mode }` as a health check. CORS allows any origin (no cookies are used).
+- Calls from a Chrome extension (`Origin: chrome-extension://<id>`) are accepted only from the published listing `icfjekpkhopfmnbimpikffdminkmfehp` (both endpoints). Set `ALLOWED_EXTENSION_IDS` (comma separated) in Vercel to replace that list, e.g. to also allow an unpacked test build.
 
 Clients (website and extension) store the token, use it without a network call, and re-confirm it every 7 days (daily for payments that are only `authorized`), so refunds and removed founder keys switch off at the next check. Licences saved by v1.3.0 have no token yet and are confirmed on first open.
 

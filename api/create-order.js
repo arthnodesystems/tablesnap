@@ -14,6 +14,7 @@
 "use strict";
 
 const crypto = require("crypto");
+const { originAllowed } = require("./_lib/origin.js");
 
 const PRICES = { INR: 29900, USD: 1900 };
 const RAZORPAY_TIMEOUT_MS = 7000;
@@ -53,6 +54,7 @@ async function readBody(req) {
 
 async function handler(req, res) {
   setCors(res);
+  if (!originAllowed(req)) return fail(res, 403, "origin_not_allowed", "This extension isn't allowed to use the TableSnap Pro licence server.");
   if (req.method === "OPTIONS") {
     res.statusCode = 204;
     return res.end();
