@@ -6,7 +6,8 @@
  */
 import { applyCleaning, filterRows, selectColumns, cleanNumber } from "./lib/clean.js";
 import { toCSV, toTSV, toJSON, toXLSX, downloadBlob, slugify } from "./lib/exporters.js";
-import { getLicenseState, activateLicense, getDeviceId, readRedirectPaymentId, getExportsUsed, consumeExport } from "./license.js";
+import { getLicenseState, activateLicense, getDeviceId, readCheckoutReturn, createOrder, activateFromCheckout, getExportsUsed, consumeExport } from "./license.js";
+import { CHECKOUT_LOGO } from "./brand-logo.js";
 import { parsePasted, sampleInvoices, sampleMerged, sampleList, samplePages } from "./parse.js";
 
 const FREE_ROW_LIMIT = 10;
@@ -17,10 +18,12 @@ const PREVIEW_ROWS = 120;
  * https://chromewebstore.google.com/detail/tablesnap-pro/<extension-id> */
 const CHROME_WEBSTORE_URL = "https://chromewebstore.google.com/search/TableSnap%20Pro";
 
+/* checkoutUrl (Razorpay Payment Page) is the fallback when the in-page checkout can't open */
 const PRICING = {
-  IN: { region: "IN", price: "₹299", checkoutUrl: "https://rzp.io/rzp/tablesnap-pro" },
-  GLOBAL: { region: "GLOBAL", price: "$19", checkoutUrl: "https://rzp.io/rzp/tablesnap-pro-usd" }
+  IN: { region: "IN", price: "₹299", currency: "INR", checkoutUrl: "https://rzp.io/rzp/tablesnap-pro" },
+  GLOBAL: { region: "GLOBAL", price: "$19", currency: "USD", checkoutUrl: "https://rzp.io/rzp/tablesnap-pro-usd" }
 };
+const RAZORPAY_CHECKOUT_JS = "https://checkout.razorpay.com/v1/checkout.js";
 
 /** Silent auto-regional pricing: exactly one price is ever shown. */
 function detectPricing() {
@@ -403,16 +406,18 @@ function upsell(kind) {
   openModal("upsellModal");
 }
 
-function openActivate(prefillId) {
+function openActivate(prefillId, fromCheckout) {
   $("actDevice").textContent = getDeviceId();
   $("actMsg").classList.add("hidden");
-  if (prefillId) {
-    $("actId").value = prefillId;
+  if (prefillId) $("actId").value = prefillId;
+  if (prefillId || fromCheckout) {
     $("actTitle").textContent = "Thanks for buying! One last step";
-    $("actIntro").textContent = "Enter the email you used at checkout to finish activating Lifetime Pro in this browser. Your payment ID is filled in from Razorpay.";
+    $("actIntro").textContent = prefillId
+      ? "Enter the email you used at checkout to finish activating Lifetime Pro in this browser. Your payment ID is filled in from Razorpay."
+      : "Enter the email you used at checkout and the payment ID from your Razorpay receipt email (it starts with pay_). We confirm it with Razorpay and unlock Lifetime Pro in this browser.";
   }
   openModal("activateModal");
-  if (prefillId) setTimeout(() => $("actEmail").focus(), 40);
+  if (prefillId || fromCheckout) setTimeout(() => $("actEmail").focus(), 40);
 }
 
 async function onActivateSubmit(e) {
@@ -431,6 +436,81 @@ async function onActivateSubmit(e) {
     setTimeout(closeModals, 900);
     toast("🎉 " + res.message);
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* in-page Razorpay Checkout                                           */
+/* ------------------------------------------------------------------ */
+let checkoutBusy = false;
+
+function loadRazorpay() {
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    let tag = document.querySelector('script[src="' + RAZORPAY_CHECKOUT_JS + '"]');
+    if (!tag) {
+      tag = document.createElement("script");
+      tag.src = RAZORPAY_CHECKOUT_JS;
+      tag.async = true;
+      document.head.append(tag);
+    }
+    const done = () => resolve(!!window.Razorpay);
+    tag.addEventListener("load", done, { once: true });
+    tag.addEventListener("error", () => resolve(false), { once: true });
+    setTimeout(done, 8000);
+  });
+}
+
+/** Fallback: the hosted Razorpay Payment Page, which redirects back to /?payment=success. */
+function openPaymentPage() {
+  window.location.href = state.pricing.checkoutUrl;
+}
+
+async function startCheckout() {
+  if (state.pro) return toast("Lifetime Pro is already active in this browser.");
+  if (checkoutBusy) return;
+  checkoutBusy = true;
+  toast("Opening secure checkout…");
+  try {
+    const [ready, order] = await Promise.all([loadRazorpay(), createOrder(state.pricing.currency)]);
+    if (!ready || !order.ok) return openPaymentPage();
+    const rzp = new window.Razorpay({
+      key: order.keyId,
+      order_id: order.orderId,
+      amount: order.amount,
+      currency: order.currency,
+      name: "Arthnode Systems",
+      description: "TableSnap Pro Lifetime Pass",
+      image: CHECKOUT_LOGO,
+      notes: { product: "tablesnap-pro", plan: "lifetime" },
+      theme: { color: "#090D16", backdrop_color: "#090D16" },
+      retry: { enabled: true },
+      handler: onCheckoutSuccess,
+      modal: { confirm_close: true }
+    });
+    rzp.on("payment.failed", (r) => toast((r && r.error && r.error.description) || "Payment failed. You haven't been charged; please try again.", true));
+    closeModals();
+    rzp.open();
+  } catch (e) {
+    openPaymentPage();
+  } finally {
+    checkoutBusy = false;
+  }
+}
+
+async function onCheckoutSuccess(response) {
+  toast("Payment received. Unlocking Pro…");
+  const res = await activateFromCheckout(response);
+  if (res.ok) {
+    await refreshLicence();
+    closeModals();
+    toast(res.message);
+    return;
+  }
+  // Paid, but the automatic check failed (e.g. server busy): fall back to Restore with the ID filled in.
+  openActivate(res.paymentId, true);
+  const msg = $("actMsg");
+  msg.textContent = res.message;
+  msg.className = "form-msg err";
 }
 
 /* ------------------------------------------------------------------ */
@@ -494,6 +574,12 @@ function wire() {
   });
 
   document.addEventListener("click", (e) => {
+    const buy = e.target.closest("a[data-buy]");
+    if (buy && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+      e.preventDefault();
+      startCheckout();
+      return;
+    }
     const t = e.target.closest("[data-activate],[data-upsell],[data-close],[data-legal]");
     if (!t) {
       if (e.target.classList && e.target.classList.contains("modal")) closeModals();
@@ -530,10 +616,17 @@ function wire() {
 function init() {
   applyPricing();
   wire();
-  const redirectPid = readRedirectPaymentId(); // never unlocks; only pre-fills
+  const checkout = readCheckoutReturn(); // never unlocks; only opens + pre-fills the form
   loadDataset(SAMPLES.gst(), "gst");
   refreshLicence().then(() => {
-    if (redirectPid && !state.pro) openActivate(redirectPid);
+    if (checkout.returned && !state.pro) openActivate(checkout.pid, true);
+    else if (checkout.wantsCheckout) {
+      // from the extension's Upgrade button
+      const pricing = document.getElementById("pricing");
+      if (pricing) pricing.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (!state.pro) setTimeout(startCheckout, 450);
+      else toast("Lifetime Pro is already active in this browser.");
+    }
   });
 }
 
