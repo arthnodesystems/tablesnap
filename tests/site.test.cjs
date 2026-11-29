@@ -27,9 +27,23 @@ function djb2Hex(str, len) {
 }
 const FOUNDER = "TSPRO-TEST-0001-" + djb2Hex("TEST-0001-TABLESNAP_INDIA_2026", 4);
 
+const RZP_STUB = `
+window.Razorpay = function (opts) { this.opts = opts; this.h = {}; window.__rzpOpts = opts; };
+window.Razorpay.prototype.on = function (ev, fn) { this.h[ev] = fn; };
+window.Razorpay.prototype.open = function () {
+  window.__rzpOpened = (window.__rzpOpened || 0) + 1;
+  if (window.__rzpAutoPay === false) return;
+  var o = this.opts;
+  fetch("/__mock/pay", { method: "POST", body: JSON.stringify({ order_id: o.order_id, email: window.__rzpEmail || "checkout@example.com" }) })
+    .then(function (r) { return r.json(); }).then(function (resp) { o.handler(resp); });
+};`;
+
 async function ctx(browser, opts = {}) {
   const c = await browser.newContext({ acceptDownloads: true, timezoneId: "Asia/Kolkata", viewport: { width: 1360, height: 900 }, ...opts });
   await c.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
+  // Stand-in for Razorpay Checkout: "paying" asks the mock server for a signed checkout response.
+  await c.route("https://checkout.razorpay.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: RZP_STUB }));
+  await c.route("https://rzp.io/**", (r) => r.fulfill({ contentType: "text/html", body: "<title>Razorpay Payment Page</title>payment page" }));
   return c;
 }
 async function open(c, url = "/") {
@@ -213,7 +227,7 @@ async function download(p, sel) {
     await p.waitForTimeout(300);
     check("still Free plan", (await text(p, "#planLabel")).includes("Free plan"));
     check("no licence written", (await p.evaluate(() => localStorage.getItem("tablesnap_pro_license"))) === null);
-    check("activation form opens, ID pre-filled", (await visible(p, "#activateModal")) && (await p.inputValue("#actId")) === "pay_P9xK2m8L9q1W2z");
+    check("restore form opens, ID pre-filled", (await visible(p, "#activateModal")) && (await p.inputValue("#actId")) === "pay_P9xK2m8L9q1W2z");
     check("payment params stripped from URL", !p.url().includes("razorpay"), p.url());
     const p2 = await open(c, "/?pro_activated=1");
     check("?pro_activated=1 does nothing", (await text(p2, "#planLabel")).includes("Free plan"));
@@ -266,6 +280,65 @@ async function download(p, sel) {
     check("back online → confirmed Lifetime Pro", !(await text(p2, "#planLabel")).includes("confirming") && (await text(p2, "#planLabel")).includes("Lifetime Pro"));
     check("no JS errors", p2.errors.filter((e) => !/Failed to load resource: the server responded with a status of (403|404|503)/.test(e)).length === 0, p2.errors);
     await c2.close();
+  }
+
+  console.log("\nIn-page Razorpay Checkout (Orders API)");
+  {
+    const c = await ctx(browser);
+    const p = await open(c);
+    let syncs = 0;
+    await p.exposeFunction("__ckSync", () => syncs++);
+    await p.evaluate(() => window.addEventListener("TABLESNAP_PRO_SYNC", () => window.__ckSync()));
+    const startUrl = p.url();
+    await p.locator("#pricing a[data-buy]").first().click();
+    await p.waitForFunction(() => /Lifetime Pro/.test(document.querySelector("#planLabel").innerText), null, { timeout: 15000 });
+    const o = await p.evaluate(() => ({ ...window.__rzpOpts, handler: undefined }));
+    check("Buy opens checkout on the page (no redirect)", p.url() === startUrl, p.url());
+    check("checkout branded Arthnode Systems · TableSnap Pro Lifetime Pass", o.name === "Arthnode Systems" && o.description === "TableSnap Pro Lifetime Pass", o);
+    check("India: order is ₹299 (29900 paise) from the server", o.currency === "INR" && o.amount === 29900 && /^order_/.test(o.order_id) && /^rzp_/.test(o.key), o);
+    check("Pro unlocks automatically, no typing", (await text(p, "#planLabel")).includes("Lifetime Pro"));
+    const lic = await p.evaluate(() => JSON.parse(localStorage.getItem("tablesnap_pro_license")));
+    check("licence saved with buyer email from Razorpay + server token", lic.email === "checkout@example.com" && /^pay_/.test(lic.paymentId) && lic.serverToken && lic.verifiedAt > 0, lic);
+    check("TABLESNAP_PRO_SYNC fired for the extension", syncs > 0);
+    await p.reload({ waitUntil: "networkidle" });
+    check("still Pro after reload (token valid)", (await text(p, "#planLabel")).includes("Lifetime Pro"));
+    check("no JS errors", p.errors.length === 0, p.errors);
+    await c.close();
+  }
+  {
+    const c = await ctx(browser, { timezoneId: "America/New_York" });
+    const p = await open(c);
+    await p.locator("a[data-buy]").first().click();
+    await p.waitForFunction(() => /Lifetime Pro/.test(document.querySelector("#planLabel").innerText), null, { timeout: 15000 });
+    const o = await p.evaluate(() => ({ currency: window.__rzpOpts.currency, amount: window.__rzpOpts.amount }));
+    check("outside India: order is $19 (1900 cents)", o.currency === "USD" && o.amount === 1900, o);
+    await c.close();
+  }
+  {
+    const c = await ctx(browser);
+    await c.addInitScript(() => (window.__rzpAutoPay = false));
+    const p = await open(c, "/?checkout=1");
+    await p.waitForFunction(() => window.__rzpOpened === 1, null, { timeout: 15000 });
+    check("?checkout=1 (extension Upgrade) opens checkout by itself", true);
+    check("?checkout=1 stripped from the URL", !p.url().includes("checkout="), p.url());
+    await c.close();
+  }
+  {
+    const c = await ctx(browser);
+    await c.route("**/api/verify-payment", (r) => r.fulfill({ status: 503, contentType: "application/json", body: '{"ok":false,"code":"razorpay_unavailable","error":"Razorpay is busy. Please try again in a minute."}' }));
+    const p = await open(c);
+    await p.locator("a[data-buy]").first().click();
+    await p.waitForSelector("#activateModal:not(.hidden)", { timeout: 15000 });
+    check("paid but server busy → Restore form opens with the payment ID", /^pay_/.test(await p.inputValue("#actId")) && (await text(p, "#actMsg")).includes("busy"), await text(p, "#actMsg"));
+    await c.close();
+  }
+  {
+    const c = await ctx(browser);
+    await c.route("**/api/create-order", (r) => r.fulfill({ status: 503, contentType: "application/json", body: '{"ok":false,"code":"not_configured"}' }));
+    const p = await open(c);
+    await Promise.all([p.waitForURL(/rzp\.io\/rzp\/tablesnap-pro$/, { timeout: 8000 }), p.locator("a[data-buy]").first().click()]);
+    check("checkout unavailable → falls back to the Razorpay Payment Page", p.url() === "https://rzp.io/rzp/tablesnap-pro", p.url());
+    await c.close();
   }
 
   console.log("\nLicences");

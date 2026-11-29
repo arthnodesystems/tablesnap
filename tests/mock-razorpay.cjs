@@ -33,7 +33,25 @@ const PAYMENTS = {
   pay_Qa1Ws2Ed3Rf4Tg: { ...base, status: "failed", amount: 29900, currency: "INR", email: "failed@example.com" }
 };
 
-const mock = { down: false, calls: 0, lastAuth: "" };
+const ORDERS = {};
+const mock = { down: false, calls: 0, lastAuth: "", lastOrderBody: null };
+const crypto = require("crypto");
+const rid = (n) => {
+  const abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  let out = "";
+  for (let i = 0; i < n; i++) out += abc[crypto.randomInt(abc.length)];
+  return out;
+};
+
+/** Pretend the buyer paid an order in Razorpay Checkout. Returns the handler response Razorpay would give the page. */
+function payOrder(orderId, email, overrides = {}) {
+  const o = ORDERS[orderId];
+  if (!o) throw new Error("unknown order " + orderId);
+  const pid = "pay_" + rid(14);
+  PAYMENTS[pid] = { ...base, status: "captured", amount: o.amount, currency: o.currency, email, order_id: orderId, ...overrides };
+  const sig = crypto.createHmac("sha256", TEST_ENV.RAZORPAY_KEY_SECRET).update(orderId + "|" + pid).digest("hex");
+  return { razorpay_order_id: orderId, razorpay_payment_id: pid, razorpay_signature: sig };
+}
 
 function install(env = TEST_ENV) {
   Object.assign(process.env, env, { FOUNDER_KEYS: FOUNDER_OK + ", not-a-key" });
@@ -48,6 +66,13 @@ function install(env = TEST_ENV) {
     if (mock.down) return json(503, { error: { code: "SERVER_ERROR" } });
     const expected = "Basic " + Buffer.from(env.RAZORPAY_KEY_ID + ":" + env.RAZORPAY_KEY_SECRET).toString("base64");
     if (auth !== expected) return json(401, { error: { code: "BAD_REQUEST_ERROR", description: "The api key provided is invalid" } });
+    if (u === "https://api.razorpay.com/v1/orders" && opts.method === "POST") {
+      const b = JSON.parse(opts.body);
+      mock.lastOrderBody = b;
+      const id = "order_" + rid(14);
+      ORDERS[id] = { id, entity: "order", amount: b.amount, currency: b.currency, receipt: b.receipt, notes: b.notes, status: "created" };
+      return json(200, ORDERS[id]);
+    }
     const id = decodeURIComponent(u.split("/v1/payments/")[1] || "");
     const p = PAYMENTS[id];
     if (!p) return json(400, { error: { code: "BAD_REQUEST_ERROR", description: "The id provided does not exist" } });
@@ -55,4 +80,4 @@ function install(env = TEST_ENV) {
   };
 }
 
-module.exports = { install, mock, PAYMENTS, TEST_ENV, FOUNDER_OK, FOUNDER_REVOKED, djb2Hex, founderKey };
+module.exports = { install, mock, payOrder, ORDERS, PAYMENTS, TEST_ENV, FOUNDER_OK, FOUNDER_REVOKED, djb2Hex, founderKey };

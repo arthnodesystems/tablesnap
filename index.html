@@ -119,13 +119,14 @@
           { "@type": "Question", "name": "Is Lifetime Pro a subscription?", "acceptedAnswer": { "@type": "Answer", "text": "No. It is a single one-time payment through Razorpay (UPI, cards, net banking and international cards). There are no monthly fees and all future updates are included." } },
           { "@type": "Question", "name": "Does it work with the GST portal, NSE or merged-header reports?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. TableSnap normalises colspan and rowspan so multi-level headers such as 'Q1 › Revenue' become one clean header row, and it keeps GSTINs, long IDs and leading zeros as text so Excel does not turn them into scientific notation." } },
           { "@type": "Question", "name": "How do I export every page of a paginated table?", "acceptedAnswer": { "@type": "Answer", "text": "With Pro, add page 1, then press Next in the extension. TableSnap clicks the site's Next button, waits for the new rows, and appends pages 2, 3, 4 and onward into one export with duplicate rows removed." } },
-          { "@type": "Question", "name": "How do I activate Pro after paying?", "acceptedAnswer": { "@type": "Answer", "text": "After checkout, open the activation form on this site or in the extension and enter your checkout email and the Razorpay payment ID from your receipt (it starts with pay_). Activating on this website also unlocks the installed extension in the same Chrome profile." } },
+          { "@type": "Question", "name": "How do I activate Pro after paying?", "acceptedAnswer": { "@type": "Answer", "text": "You don't need to do anything. Pay in the secure Razorpay window on this page and Pro unlocks right away, in this browser and in the installed extension in the same Chrome profile. On a new computer, use Restore purchase here or in the extension with your checkout email and the Razorpay payment ID from your receipt (it starts with pay_)." } },
           { "@type": "Question", "name": "What's the refund policy?", "acceptedAnswer": { "@type": "Answer", "text": "If TableSnap does not work on standard HTML tables for you within 7 days of purchase, email arthnodesystems@gmail.com with your Razorpay payment ID for a fix or a full refund." } }
         ]
       }
     ]
   }
   </script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js" async></script>
   <script type="module" src="/assets/js/app.js?v=2.0.0"></script>
 </head>
 <body>
@@ -141,7 +142,7 @@
         <span id="planLabel">This browser: <strong class="free">Free plan</strong> · 10 rows per export · <span id="planLeft">3</span> of 3 exports left today</span>
         <span id="deviceBadge" class="strip-dev"></span>
       </div>
-      <button id="stripActivate" class="linkish" type="button" data-activate>Already paid? Activate Pro</button>
+      <button id="stripActivate" class="linkish" type="button" data-activate>Restore purchase on this computer</button>
     </div>
   </div>
 
@@ -463,7 +464,7 @@
               <li>Website + extension sync, all future updates</li>
             </ul>
             <a class="btn btn-primary btn-block btn-lg" data-buy href="#pricing" target="_blank" rel="noopener">Get Lifetime Pro <span data-price></span></a>
-            <p class="plan-foot">Secure checkout by Razorpay: UPI, cards, net banking. <button class="linkish" type="button" data-activate>Already paid? Activate</button></p>
+            <p class="plan-foot">Secure checkout by Razorpay: UPI, cards, net banking. <button class="linkish" type="button" data-activate>Restore purchase on this computer</button></p>
           </div>
         </div>
         <div class="guarantee">
@@ -487,7 +488,7 @@
           <details><summary>Is Lifetime Pro a subscription?</summary><div class="a"><p>No. It's a single one-time payment of <span data-price></span> through Razorpay (UPI, cards, net banking and international cards). There are no monthly fees, and future updates are included.</p></div></details>
           <details><summary>Does it work with the GST portal, NSE or merged-header reports?</summary><div class="a"><p>Yes. TableSnap normalises <code>colspan</code> and <code>rowspan</code>, so multi-level headers such as <em>Q1 › Revenue</em> become one clean header row. GSTINs, long IDs and leading zeros stay as text, so Excel doesn't turn them into scientific notation.</p></div></details>
           <details><summary>How do I export every page of a paginated table?</summary><div class="a"><p>With Pro, add page 1, then press <strong>Next ▸</strong> in the extension. TableSnap clicks the site's own Next button, waits for the new rows, and appends pages 2, 3, 4 and onward into one export with duplicate rows removed. Try it with the <em>Paginated directory</em> sample above.</p></div></details>
-          <details><summary>How do I activate Pro after paying?</summary><div class="a"><p>After checkout, open <button class="linkish" type="button" data-activate>Activate Pro</button> here or in the extension and enter your checkout email and the Razorpay payment ID from your receipt (it starts with <code>pay_</code>). Activating on this website also unlocks the installed extension in the same Chrome profile.</p></div></details>
+          <details><summary>How do I activate Pro after paying?</summary><div class="a"><p>You don't need to do anything. Pay in the secure Razorpay window on this page and Pro unlocks right away, in this browser and in the installed extension in the same Chrome profile. On a new computer, use <button class="linkish" type="button" data-activate>Restore purchase</button> here or in the extension with your checkout email and the Razorpay payment ID from your receipt (it starts with <code>pay_</code>).</p></div></details>
           <details><summary>Which browsers are supported?</summary><div class="a"><p>Chrome, Microsoft Edge, Brave and other Chromium browsers (version 116 or newer) on Windows, macOS, Linux and ChromeOS. The web converter on this page works in any modern browser, including on mobile.</p></div></details>
           <details><summary>What's the refund policy?</summary><div class="a"><p>If TableSnap doesn't work on standard HTML tables for you within 7 days of purchase, email <a href="mailto:arthnodesystems@gmail.com">arthnodesystems@gmail.com</a> with your Razorpay payment ID for a fix or a full refund. Details are in the <a href="#legal" data-legal="refund">refund policy</a>.</p></div></details>
         </div>
@@ -573,7 +574,7 @@
     <div class="modal-card">
       <button class="modal-x" type="button" data-close aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <span class="pill pill-teal">Lifetime Pro</span>
-      <h3 id="actTitle">Activate Pro in this browser</h3>
+      <h3 id="actTitle">Restore your purchase on this computer</h3>
       <p id="actIntro">Enter the email you used at checkout and the Razorpay payment ID from your receipt. It starts with <code>pay_</code>. The installed extension in this Chrome profile unlocks too.</p>
       <form id="activateForm" novalidate>
         <div class="field"><label for="actEmail">Checkout email</label><input id="actEmail" type="email" autocomplete="email" placeholder="you@company.com" required /></div>
@@ -600,7 +601,7 @@
         <li>Website + Chrome extension</li>
       </ul>
       <a class="btn btn-primary btn-block btn-lg" data-buy href="#pricing" target="_blank" rel="noopener">Get Lifetime Pro <span data-price></span></a>
-      <p class="hint" style="text-align:center;margin:12px 0 0">Already paid? <button class="linkish" type="button" data-activate>Activate here</button></p>
+      <p class="hint" style="text-align:center;margin:12px 0 0">Already paid? <button class="linkish" type="button" data-activate>Restore purchase on this computer</button></p>
     </div>
   </div>
 

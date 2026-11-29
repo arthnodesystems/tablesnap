@@ -1,9 +1,13 @@
 /*
  * TableSnap Pro — Vercel serverless licence verification (Phase 3)
  *
- * POST /api/verify-payment  { email, paymentId, deviceId }
- *   paymentId is either a Razorpay payment ID (pay_…) or a founder key (TSPRO-…).
- *   200 { ok:true, token, plan, captured }   licence confirmed, token is HMAC-signed
+ * POST /api/verify-payment, two modes:
+ *   (a) in-page checkout  { razorpay_order_id, razorpay_payment_id, razorpay_signature, deviceId }
+ *       Checks Razorpay's checkout signature HMAC_SHA256(order_id + "|" + payment_id, KEY_SECRET),
+ *       then fetches the payment for the buyer's email, status, amount and refunds.
+ *   (b) restore purchase  { email, paymentId, deviceId }
+ *       paymentId is either a Razorpay payment ID (pay_…) or a founder key (TSPRO-…).
+ *   200 { ok:true, token, plan, captured, email, paymentId }   licence confirmed, token is HMAC-signed
  *   4xx { ok:false, code, error }            payment rejected (clients clear the licence)
  *   5xx { ok:false, code, error }            server not ready / Razorpay down (clients keep a 72h grace)
  * GET  /api/verify-payment  -> { ok:true, configured } health check, never reveals secrets
@@ -22,6 +26,8 @@ const crypto = require("crypto");
 
 const MIN_AMOUNT = { INR: 29900, USD: 1900 }; // ₹299.00 / $19.00 in the smallest unit
 const PAYMENT_ID_RE = /^pay_[A-Za-z0-9]{14}$/;
+const ORDER_ID_RE = /^order_[A-Za-z0-9]{14}$/;
+const DEFAULT_EMAIL = "customer@tablesnap.pro"; // same default the licence signature uses
 const FOUNDER_RE = /^TSPRO-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const RAZORPAY_TIMEOUT_MS = 7000;
@@ -114,6 +120,13 @@ async function fetchPayment(paymentId, keyId, keySecret) {
   }
 }
 
+/** Razorpay Standard Checkout signature: HMAC_SHA256(order_id + "|" + payment_id, key_secret), hex. */
+function checkoutSignatureValid(orderId, paymentId, signature, keySecret) {
+  if (typeof signature !== "string" || !/^[a-f0-9]{64}$/i.test(signature)) return false;
+  const expected = crypto.createHmac("sha256", keySecret).update(orderId + "|" + paymentId).digest("hex");
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature.toLowerCase()));
+}
+
 /** Emails a buyer may have given at checkout: the payment email plus any email in the notes (Payment Page fields). */
 function paymentEmails(p) {
   const out = new Set();
@@ -160,47 +173,90 @@ async function handler(req, res) {
     const key = rawId.toUpperCase();
     if (!FOUNDER_RE.test(key) || !founderKeys().has(key)) return fail(res, 403, "founder_key_revoked", "That founder key is not valid. Email arthnodesystems@gmail.com if you think this is a mistake.");
     const token = signToken({ v: 1, product: "tablesnap-pro", pid: key, email, dev: deviceId, plan: "founder", cap: true, iat: now }, signingSecret);
-    return send(res, 200, { ok: true, token, plan: "founder", captured: true });
+    return send(res, 200, { ok: true, token, plan: "founder", captured: true, email, paymentId: key });
   }
 
-  /* ---------- Razorpay payments ---------- */
+  /* ---------- (a) in-page checkout: signed by Razorpay, email comes from the payment ---------- */
+  const orderId = String((body && body.razorpay_order_id) || "").trim();
+  if (orderId || (body && body.razorpay_signature)) {
+    const payId = String((body && body.razorpay_payment_id) || "").trim();
+    if (!ORDER_ID_RE.test(orderId) || !PAYMENT_ID_RE.test(payId)) return fail(res, 400, "invalid_checkout", "Checkout response was incomplete. If you were charged, use Restore purchase with your payment ID.");
+    if (!keyId || !keySecret) return fail(res, 503, "not_configured", "Licence server is not configured yet. Please try again later.");
+    if (!checkoutSignatureValid(orderId, payId, body.razorpay_signature, keySecret)) return fail(res, 403, "invalid_signature", "We couldn't confirm this checkout. If you were charged, use Restore purchase with your payment ID.");
+    const p = await loadPayment(res, payId, keyId, keySecret);
+    if (!p) return;
+    if (p.order_id !== orderId) return fail(res, 403, "order_mismatch", "This payment doesn't belong to that order.");
+    if (!paymentAcceptable(res, p)) return;
+    const emails = paymentEmails(p);
+    const buyerEmail = (typeof p.email === "string" && EMAIL_RE.test(p.email.trim()) ? p.email.trim().toLowerCase() : [...emails][0]) || DEFAULT_EMAIL;
+    return issue(res, payId, buyerEmail, deviceId, p.status === "captured", signingSecret, now);
+  }
+
+  /* ---------- (b) restore purchase: email + payment ID typed by the buyer ---------- */
   if (!PAYMENT_ID_RE.test(rawId)) return fail(res, 400, "invalid_payment_id", "That payment ID doesn't look right. Copy it exactly from your Razorpay receipt (it starts with pay_).");
   if (!EMAIL_RE.test(email)) return fail(res, 400, "invalid_email", "Enter the email you used at checkout.");
   if (!keyId || !keySecret) return fail(res, 503, "not_configured", "Licence server is not configured yet. Pro stays unlocked provisionally; try again later.");
 
+  const p = await loadPayment(res, rawId, keyId, keySecret);
+  if (!p) return;
+  if (!paymentAcceptable(res, p)) return;
+  const emails = paymentEmails(p);
+  // A payment with no email on record (checkout email made optional) can only be restored by its payment ID.
+  if (emails.size && !emails.has(email)) return fail(res, 403, "email_mismatch", "That email doesn't match this payment. Use the email you entered at Razorpay checkout.");
+  return issue(res, rawId, email, deviceId, p.status === "captured", signingSecret, now);
+}
+
+/** Fetch a payment; on any problem the error response is sent and null returned. */
+async function loadPayment(res, paymentId, keyId, keySecret) {
   let rp;
   try {
-    rp = await fetchPayment(rawId, keyId, keySecret);
+    rp = await fetchPayment(paymentId, keyId, keySecret);
   } catch (e) {
-    return fail(res, 503, "razorpay_unreachable", "Couldn't reach Razorpay. Please try again in a minute.");
+    fail(res, 503, "razorpay_unreachable", "Couldn't reach Razorpay. Please try again in a minute.");
+    return null;
   }
   if (rp.status === 401 || rp.status === 403) {
     console.error("verify-payment: Razorpay rejected the API keys (status " + rp.status + ")");
-    return fail(res, 503, "razorpay_auth", "Licence server is misconfigured. Please try again later.");
+    fail(res, 503, "razorpay_auth", "Licence server is misconfigured. Please try again later.");
+    return null;
   }
-  if (rp.status === 400 || rp.status === 404) return fail(res, 404, "payment_not_found", "We couldn't find that payment. Check the payment ID on your Razorpay receipt.");
-  if (rp.status === 429 || rp.status >= 500 || !rp.data) return fail(res, 503, "razorpay_unavailable", "Razorpay is busy. Please try again in a minute.");
-  if (rp.status !== 200) return fail(res, 502, "razorpay_error", "Unexpected response from Razorpay. Please try again later.");
+  if (rp.status === 400 || rp.status === 404) {
+    fail(res, 404, "payment_not_found", "We couldn't find that payment. Check the payment ID on your Razorpay receipt.");
+    return null;
+  }
+  if (rp.status === 429 || rp.status >= 500 || !rp.data) {
+    fail(res, 503, "razorpay_unavailable", "Razorpay is busy. Please try again in a minute.");
+    return null;
+  }
+  if (rp.status !== 200) {
+    fail(res, 502, "razorpay_error", "Unexpected response from Razorpay. Please try again later.");
+    return null;
+  }
+  if (rp.data.id !== paymentId) {
+    fail(res, 404, "payment_not_found", "We couldn't find that payment. Check the payment ID on your Razorpay receipt.");
+    return null;
+  }
+  return rp.data;
+}
 
-  const p = rp.data;
-  if (p.id !== rawId) return fail(res, 404, "payment_not_found", "We couldn't find that payment. Check the payment ID on your Razorpay receipt.");
-  if (p.status === "refunded" || p.refund_status === "full") return fail(res, 403, "payment_refunded", "This payment was refunded, so Pro is no longer active for it.");
-  if (p.status !== "captured" && p.status !== "authorized") return fail(res, 402, "payment_not_completed", "This payment hasn't completed yet (status: " + String(p.status || "unknown") + "). If you were charged, wait a few minutes and try again.");
-
-  const currency = String(p.currency || "").toUpperCase();
-  const min = MIN_AMOUNT[currency];
+/** Status, amount and refund rules shared by both modes. Sends the error and returns false when not acceptable. */
+function paymentAcceptable(res, p) {
+  if (p.status === "refunded" || p.refund_status === "full") return fail(res, 403, "payment_refunded", "This payment was refunded, so Pro is no longer active for it."), false;
+  if (p.status !== "captured" && p.status !== "authorized") return fail(res, 402, "payment_not_completed", "This payment hasn't completed yet (status: " + String(p.status || "unknown") + "). If you were charged, wait a few minutes and try again."), false;
+  const min = MIN_AMOUNT[String(p.currency || "").toUpperCase()];
   const amount = Number(p.amount) || 0;
-  if (!min || amount < min) return fail(res, 402, "amount_mismatch", "This payment isn't for TableSnap Pro (₹299 or $19). Email arthnodesystems@gmail.com with your receipt.");
-  if (amount - (Number(p.amount_refunded) || 0) < min) return fail(res, 403, "payment_refunded", "This payment was refunded, so Pro is no longer active for it.");
+  if (!min || amount < min) return fail(res, 402, "amount_mismatch", "This payment isn't for TableSnap Pro (₹299 or $19). Email arthnodesystems@gmail.com with your receipt."), false;
+  if (amount - (Number(p.amount_refunded) || 0) < min) return fail(res, 403, "payment_refunded", "This payment was refunded, so Pro is no longer active for it."), false;
+  return true;
+}
 
-  if (!paymentEmails(p).has(email)) return fail(res, 403, "email_mismatch", "That email doesn't match this payment. Use the email you entered at Razorpay checkout.");
-
-  const captured = p.status === "captured";
-  const token = signToken({ v: 1, product: "tablesnap-pro", pid: rawId, email, dev: deviceId, plan: "lifetime", cap: captured, iat: now }, signingSecret);
-  return send(res, 200, { ok: true, token, plan: "lifetime", captured });
+function issue(res, paymentId, email, deviceId, captured, signingSecret, now) {
+  const token = signToken({ v: 1, product: "tablesnap-pro", pid: paymentId, email, dev: deviceId, plan: "lifetime", cap: captured, iat: now }, signingSecret);
+  return send(res, 200, { ok: true, token, plan: "lifetime", captured, email, paymentId });
 }
 
 module.exports = handler;
 module.exports.signToken = signToken;
 module.exports.verifyToken = verifyToken;
 module.exports.MIN_AMOUNT = MIN_AMOUNT;
+module.exports.checkoutSignatureValid = checkoutSignatureValid;

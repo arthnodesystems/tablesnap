@@ -30,6 +30,7 @@ export const KEYS = {
 export const LICENSE_SERVER = {
   enabled: true,
   endpoint: "/api/verify-payment",
+  orderEndpoint: "/api/create-order",
   timeoutMs: 8000,
   pendingGraceHours: 72, // provisional unlock while the server is unreachable
   recheckDays: 7, // re-confirm a captured payment / founder key this often
@@ -287,28 +288,88 @@ export async function activateLicense(rawEmail, rawId) {
   return { ok: true, message: "Pro unlocked provisionally. We'll confirm the payment next time you're online." };
 }
 
+/* ---------------- in-page Razorpay Checkout ---------------- */
+
+async function postJson(url, body) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), LICENSE_SERVER.timeoutMs);
+  try {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctrl.signal, credentials: "omit", cache: "no-store" });
+    let data = {};
+    try {
+      data = await res.json();
+    } catch (e) {}
+    return { status: res.status, data };
+  } catch (e) {
+    return { status: 0, data: {} };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Ask the server for a Razorpay order. Only the currency is sent: the amount is
+ * fixed on the server. @returns {Promise<{ok:true, orderId, amount, currency, keyId}|{ok:false}>}
+ */
+export async function createOrder(currency) {
+  const { status, data } = await postJson(LICENSE_SERVER.orderEndpoint, { currency });
+  if (status === 200 && data.ok && /^order_/.test(data.orderId || "") && data.keyId) return data;
+  return { ok: false, status, error: data.error };
+}
+
+/**
+ * Finish an in-page checkout: send Razorpay's signed response to the server,
+ * which checks the signature and the payment, then store the licence.
+ * @returns {Promise<{ok:boolean, message:string, paymentId?:string}>}
+ */
+export async function activateFromCheckout(response) {
+  const deviceId = getDeviceId();
+  const body = {
+    razorpay_order_id: response && response.razorpay_order_id,
+    razorpay_payment_id: response && response.razorpay_payment_id,
+    razorpay_signature: response && response.razorpay_signature,
+    deviceId,
+    product: "tablesnap-pro",
+    client: "website",
+    version: VERSION
+  };
+  const { status, data } = await postJson(LICENSE_SERVER.endpoint, body);
+  const pid = String(body.razorpay_payment_id || "");
+  if (status === 200 && data.ok && data.token && data.paymentId === pid) {
+    const email = String(data.email || "").trim().toLowerCase();
+    const lic = { unlocked: true, email, paymentId: pid, deviceId, signature: computeDeviceSignature(email, pid, deviceId), activatedAt: new Date().toISOString() };
+    if (!readServerToken(data.token, lic)) return { ok: false, paymentId: pid, message: "Payment received, but we couldn't finish activation. Use Restore purchase with your checkout email." };
+    saveLicense({ ...lic, serverToken: data.token, verifiedAt: Date.now() }); // also fires TABLESNAP_PRO_SYNC for the extension
+    return { ok: true, paymentId: pid, message: "Payment confirmed. Lifetime Pro is active." };
+  }
+  return { ok: false, paymentId: pid, message: (data && data.error) || "Payment received, but we couldn't confirm it yet. Use Restore purchase with your checkout email." };
+}
+
 /**
  * Razorpay redirect handling. The Payment Page sends buyers back to
  * /?payment=success (Razorpay may append razorpay_payment_id=pay_…). We NEVER
  * unlock from the URL: it only opens the activation form, pre-filled, and the
  * payment is then confirmed by /api/verify-payment. Params are stripped from
  * the address bar so they don't linger in history or get shared.
- * @returns {{returned:boolean, pid:string}}
+ * ?checkout=1 (the extension's Upgrade button) asks the page to open checkout.
+ * @returns {{returned:boolean, wantsCheckout:boolean, pid:string}}
  */
 export function readCheckoutReturn() {
   let pid = "";
   let returned = false;
+  let wantsCheckout = false;
   try {
     const url = new URL(window.location.href);
     const q = url.searchParams;
     pid = (q.get("razorpay_payment_id") || q.get("payment_id") || "").trim();
     returned = !!pid || q.get("payment") === "success" || q.has("razorpay_payment_link_status") || q.has("pro_activated");
-    if (returned || q.has("payment")) {
-      ["razorpay_payment_id", "payment_id", "payment", "razorpay_payment_link_id", "razorpay_payment_link_reference_id", "razorpay_payment_link_status", "razorpay_payment_page_id", "razorpay_signature", "pro_activated"].forEach((k) => q.delete(k));
+    wantsCheckout = q.get("checkout") === "1";
+    if (returned || wantsCheckout || q.has("payment") || q.has("checkout")) {
+      ["razorpay_payment_id", "payment_id", "payment", "checkout", "razorpay_payment_link_id", "razorpay_payment_link_reference_id", "razorpay_payment_link_status", "razorpay_payment_page_id", "razorpay_signature", "pro_activated"].forEach((k) => q.delete(k));
       window.history.replaceState({}, document.title, url.pathname + (url.search || "") + url.hash);
     }
   } catch (e) {}
-  return { returned, pid: /^pay_[A-Za-z0-9]{6,30}$/.test(pid) ? pid : "" };
+  return { returned, wantsCheckout, pid: /^pay_[A-Za-z0-9]{6,30}$/.test(pid) ? pid : "" };
 }
 
 /** v2.0.0 name kept for callers that only need the pre-fill ID. */

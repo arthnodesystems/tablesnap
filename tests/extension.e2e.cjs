@@ -49,6 +49,31 @@ const check = (n, ok, x) => (ok ? pass++ : fail++, console.log((ok ? "  ✓ " : 
   check("token stored in chrome.storage", typeof stored.tablesnap_license_data.serverToken === "string");
   check("popup called the website API", apiHits >= 2, apiHits);
   check("no popup JS errors", errors.length === 0, errors);
+
+  // Upgrade button → website in-page checkout → licence syncs into the extension
+  check("Upgrade opens the website checkout (?checkout=1)", (await p.getAttribute("#buyBtn", "href")) === "https://tablesnap-lyart.vercel.app/?checkout=1", await p.getAttribute("#buyBtn", "href"));
+  await p.evaluate(() => chrome.storage.local.clear().then(() => chrome.storage.sync.clear()));
+  const STUB = fs.readFileSync(path.join(__dirname, "site.test.cjs"), "utf8").match(/const RZP_STUB = `([\s\S]*?)`;/)[1];
+  await c.route("https://checkout.razorpay.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: STUB }));
+  await c.route(/^https:\/\/tablesnap-lyart\.vercel\.app\/(?!api\/verify-payment).*/, async (route) => {
+    const u = new URL(route.request().url());
+    const r = await fetch(MOCK + u.pathname + u.search, { method: route.request().method(), headers: { "Content-Type": "application/json" }, body: route.request().postData() || undefined });
+    await route.fulfill({ status: r.status, headers: { "content-type": r.headers.get("content-type") || "text/plain" }, body: Buffer.from(await r.arrayBuffer()) });
+  });
+  const site = await c.newPage();
+  await site.goto("https://tablesnap-lyart.vercel.app/?checkout=1", { waitUntil: "networkidle" });
+  await site.waitForFunction(() => /Lifetime Pro/.test(document.querySelector("#planLabel").innerText), null, { timeout: 15000 });
+  const t0 = Date.now();
+  let synced = null;
+  while (Date.now() - t0 < 3000) {
+    synced = (await p.evaluate(() => chrome.storage.local.get("tablesnap_license_data"))).tablesnap_license_data;
+    if (synced && synced.serverToken) break;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  check("website checkout unlocks the extension automatically (<1s)", !!(synced && synced.serverToken) && Date.now() - t0 < 1000, Date.now() - t0);
+  await p.reload();
+  await p.waitForTimeout(400);
+  check("popup shows Lifetime Pro after website checkout", await p.isVisible("#proText"));
   await c.close();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

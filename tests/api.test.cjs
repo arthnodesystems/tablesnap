@@ -6,6 +6,7 @@
 const m = require("./mock-razorpay.cjs");
 m.install();
 const handler = require("../api/verify-payment.js");
+const createOrder = require("../api/create-order.js");
 
 let pass = 0;
 let fail = 0;
@@ -14,7 +15,7 @@ function check(name, ok, extra) {
   console.log((ok ? "  ✓ " : "  ✗ ") + name + (ok || extra === undefined ? "" : "  → " + JSON.stringify(extra)));
 }
 
-async function call(method, body, envPatch) {
+async function call(method, body, envPatch, fn = handler) {
   const saved = {};
   if (envPatch) for (const k of Object.keys(envPatch)) (saved[k] = process.env[k]), envPatch[k] === undefined ? delete process.env[k] : (process.env[k] = envPatch[k]);
   const headers = {};
@@ -30,7 +31,7 @@ async function call(method, body, envPatch) {
     },
     end: (s) => (out = s || "")
   };
-  await handler({ method, body, headers: { "content-type": "application/json" } }, res);
+  await fn({ method, body, headers: { "content-type": "application/json" } }, res);
   for (const k of Object.keys(saved)) saved[k] === undefined ? delete process.env[k] : (process.env[k] = saved[k]);
   let json = null;
   try {
@@ -110,6 +111,68 @@ const post = (paymentId, email, deviceId = "DEV-WEB-ABC123", env) => call("POST"
   m.mock.down = true;
   r = await post("pay_Ab3dE5gH7jK9mN", "buyer@example.com");
   check("Razorpay outage → 503", r.status === 503);
+  m.mock.down = false;
+
+
+  console.log("\nCreate order (/api/create-order)");
+  const order = (body, env) => call("POST", body, env, createOrder);
+  r = await call("OPTIONS", null, null, createOrder);
+  check("OPTIONS preflight → 204 with CORS", r.status === 204 && r.headers["access-control-allow-origin"] === "*");
+  r = await order({ currency: "INR" });
+  check("INR → order for 29900 paise + public key id", r.status === 200 && /^order_/.test(r.json.orderId) && r.json.amount === 29900 && r.json.currency === "INR" && r.json.keyId === m.TEST_ENV.RAZORPAY_KEY_ID, r.json);
+  check("secret never returned", !JSON.stringify(r.json).includes(m.TEST_ENV.RAZORPAY_KEY_SECRET));
+  const inrOrder = r.json.orderId;
+  r = await order({ currency: "usd", amount: 1 });
+  check("USD → 1900 cents; client amount ignored", r.status === 200 && r.json.amount === 1900 && m.mock.lastOrderBody.amount === 1900 && m.mock.lastOrderBody.currency === "USD");
+  const usdOrder = r.json.orderId;
+  r = await order({ currency: "EUR" });
+  check("other currency → 400", r.status === 400 && r.json.code === "invalid_currency");
+  r = await order({});
+  check("missing currency → 400", r.status === 400);
+  r = await order({ currency: "INR" }, { RAZORPAY_KEY_SECRET: undefined });
+  check("missing keys → 503 (site falls back to Payment Page)", r.status === 503 && r.json.code === "not_configured");
+  r = await order({ currency: "INR" }, { RAZORPAY_KEY_SECRET: "wrong" });
+  check("wrong keys → 503 razorpay_auth", r.status === 503 && r.json.code === "razorpay_auth");
+  r = await call("GET", null, null, createOrder);
+  check("GET → 405", r.status === 405);
+
+  console.log("\nCheckout verification (signed by Razorpay)");
+  const ck = (b, env) => call("POST", { ...b, deviceId: "DEV-WEB-CK1" }, env);
+  let resp = m.payOrder(inrOrder, "Paid@Example.com");
+  r = await ck(resp);
+  check("valid signature → token, email taken from the payment", r.status === 200 && r.json.ok && r.json.email === "paid@example.com" && r.json.paymentId === resp.razorpay_payment_id, r.json);
+  const ckPayload = handler.verifyToken(r.json.token, process.env.LICENSE_SIGNING_SECRET);
+  check("token is for that payment + email", ckPayload && ckPayload.pid === resp.razorpay_payment_id && ckPayload.email === "paid@example.com");
+  r = await post(resp.razorpay_payment_id, "paid@example.com");
+  check("same purchase restores later with email + payment ID", r.status === 200 && r.json.ok);
+  r = await ck({ ...resp, razorpay_signature: "0".repeat(64) });
+  check("bad signature → 403 invalid_signature", r.status === 403 && r.json.code === "invalid_signature");
+  r = await ck({ ...resp, razorpay_signature: "nothex" });
+  check("malformed signature → 403", r.status === 403);
+  const other = m.payOrder(usdOrder, "x@example.com");
+  r = await ck({ razorpay_order_id: inrOrder, razorpay_payment_id: other.razorpay_payment_id, razorpay_signature: other.razorpay_signature });
+  check("signature from another order → 403", r.status === 403);
+  r = await ck({ razorpay_order_id: inrOrder, razorpay_payment_id: other.razorpay_payment_id, razorpay_signature: require("crypto").createHmac("sha256", m.TEST_ENV.RAZORPAY_KEY_SECRET).update(inrOrder + "|" + other.razorpay_payment_id).digest("hex") });
+  check("payment that belongs to a different order → 403 order_mismatch", r.status === 403 && r.json.code === "order_mismatch");
+  r = await ck({ razorpay_order_id: inrOrder, razorpay_payment_id: "pay_short", razorpay_signature: "a".repeat(64) });
+  check("incomplete checkout response → 400", r.status === 400 && r.json.code === "invalid_checkout");
+  resp = m.payOrder(usdOrder, "refunded@example.com", { status: "refunded", refund_status: "full", amount_refunded: 1900 });
+  r = await ck(resp);
+  check("refunded checkout payment → 403", r.status === 403 && r.json.code === "payment_refunded");
+  resp = m.payOrder(usdOrder, "auth2@example.com", { status: "authorized" });
+  r = await ck(resp);
+  check("authorized checkout payment → ok, captured:false", r.status === 200 && r.json.captured === false);
+  resp = m.payOrder(usdOrder, "", { email: undefined });
+  r = await ck(resp);
+  check("no email on payment → default licence email", r.status === 200 && r.json.email === "customer@tablesnap.pro");
+  r = await post(resp.razorpay_payment_id, "customer@tablesnap.pro");
+  check("…and it can be restored by payment ID", r.status === 200);
+  resp = m.payOrder(inrOrder, "z@example.com");
+  r = await ck(resp, { RAZORPAY_KEY_SECRET: undefined });
+  check("checkout with keys missing → 503", r.status === 503);
+  m.mock.down = true;
+  r = await ck(resp);
+  check("checkout while Razorpay is down → 503", r.status === 503);
   m.mock.down = false;
 
   console.log(`\n${pass} passed, ${fail} failed`);

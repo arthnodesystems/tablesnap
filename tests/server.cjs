@@ -3,6 +3,7 @@
  *   node tests/server.cjs [port]          real Razorpay (needs env vars)
  *   MOCK_RAZORPAY=1 node tests/server.cjs  mocked Razorpay + test secrets
  * POST /__mock {"down":true} toggles a simulated Razorpay outage (mock mode only).
+ * POST /__mock/pay {"order_id","email"} simulates a completed Checkout and returns Razorpay's signed response.
  */
 "use strict";
 const http = require("http");
@@ -19,13 +20,15 @@ if (MOCK) {
   mock = m.mock;
 }
 const verify = require("../api/verify-payment.js");
+const createOrder = require("../api/create-order.js");
+const API = { "/api/verify-payment": verify, "/api/create-order": createOrder };
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".txt": "text/plain", ".xml": "application/xml" };
 
 http
   .createServer(async (req, res) => {
     const url = new URL(req.url, "http://x");
-    if (url.pathname === "/api/verify-payment") {
+    if (API[url.pathname]) {
       let raw = "";
       for await (const c of req) raw += c;
       try {
@@ -33,7 +36,15 @@ http
       } catch (e) {
         req.body = raw;
       }
-      return verify(req, res);
+      return API[url.pathname](req, res);
+    }
+    if (MOCK && url.pathname === "/__mock/pay" && req.method === "POST") {
+      // test-only: simulate the buyer completing Razorpay Checkout for an order
+      let raw = "";
+      for await (const c of req) raw += c;
+      const b = JSON.parse(raw || "{}");
+      res.setHeader("Content-Type", "application/json");
+      return res.end(JSON.stringify(require("./mock-razorpay.cjs").payOrder(b.order_id, b.email, b.overrides || {})));
     }
     if (MOCK && url.pathname === "/__mock" && req.method === "POST") {
       let raw = "";

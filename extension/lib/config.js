@@ -13,9 +13,13 @@ export const DAILY_FREE_EXPORTS = 3; // CSV/TSV exports per calendar day (YYYY-M
 /* ---------- Website & checkout ---------- */
 export const WEBSITE_URL = "https://tablesnap-lyart.vercel.app";
 
+/* Upgrade opens the website, which runs the in-page Razorpay Checkout and then
+ * unlocks this extension automatically through sync.js. paymentPageUrl is the
+ * hosted Razorpay Payment Page the website falls back to. */
+export const CHECKOUT_URL = WEBSITE_URL + "/?checkout=1";
 export const PRICING = {
-  IN: { region: "IN", price: "₹299", checkoutUrl: "https://rzp.io/rzp/tablesnap-pro" },
-  GLOBAL: { region: "GLOBAL", price: "$19", checkoutUrl: "https://rzp.io/rzp/tablesnap-pro-usd" }
+  IN: { region: "IN", price: "₹299", checkoutUrl: CHECKOUT_URL, paymentPageUrl: "https://rzp.io/rzp/tablesnap-pro" },
+  GLOBAL: { region: "GLOBAL", price: "$19", checkoutUrl: CHECKOUT_URL, paymentPageUrl: "https://rzp.io/rzp/tablesnap-pro-usd" }
 };
 
 /** Silent auto-regional pricing: one price only, never side by side. */
