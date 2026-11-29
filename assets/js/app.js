@@ -14,9 +14,8 @@ const FREE_ROW_LIMIT = 10;
 const DAILY_FREE_EXPORTS = 3;
 const PREVIEW_ROWS = 120;
 
-/* Paste the exact listing URL here once it's public, e.g.
- * https://chromewebstore.google.com/detail/tablesnap-pro/<extension-id> */
-const CHROME_WEBSTORE_URL = "https://chromewebstore.google.com/search/TableSnap%20Pro";
+/* The TableSnap Pro listing on the Chrome Web Store (extension id icfjekpkhopfmnbimpikffdminkmfehp). */
+const CHROME_WEBSTORE_URL = "https://chromewebstore.google.com/detail/icfjekpkhopfmnbimpikffdminkmfehp";
 
 /* checkoutUrl (Razorpay Payment Page) is the fallback when the in-page checkout can't open */
 const PRICING = {
