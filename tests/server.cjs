@@ -53,6 +53,11 @@ http
       res.setHeader("Content-Type", "application/json");
       return res.end(JSON.stringify(mock));
     }
+    if (url.pathname === "/_vercel/insights/script.js") {
+      // Vercel injects this on deploy; serve a no-op locally
+      res.setHeader("Content-Type", "text/javascript; charset=utf-8");
+      return res.end("/* vercel analytics stub */");
+    }
     let file = path.normalize(path.join(ROOT, decodeURIComponent(url.pathname)));
     if (!file.startsWith(ROOT) || /[\\/](extension|tests|api|\.git)([\\/]|$)/.test(file.slice(ROOT.length))) {
       res.statusCode = 404;

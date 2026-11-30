@@ -229,6 +229,7 @@ async function download(p, sel) {
     check("no licence written", (await p.evaluate(() => localStorage.getItem("tablesnap_pro_license"))) === null);
     check("restore form opens, ID pre-filled", (await visible(p, "#activateModal")) && (await p.inputValue("#actId")) === "pay_P9xK2m8L9q1W2z");
     const storeLinks = await p.$$eval("a[data-store]", (n) => n.map((a) => a.href));
+    check("Vercel Web Analytics snippet loaded before </body>", await p.evaluate(() => typeof window.va === "function" && !!document.querySelector('body > script[src="/_vercel/insights/script.js"][defer]')));
     check("every Add to Chrome button links to the exact listing", storeLinks.length >= 4 && storeLinks.every((h) => h === "https://chromewebstore.google.com/detail/icfjekpkhopfmnbimpikffdminkmfehp"), storeLinks);
     check("payment params stripped from URL", !p.url().includes("razorpay"), p.url());
     const p2 = await open(c, "/?pro_activated=1");
